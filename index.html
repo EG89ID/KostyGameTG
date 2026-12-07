@@ -65,7 +65,7 @@
         .global-stats .label { font-size: 9px; color: #888; }
         .global-stats .value { font-size: 12px; color: #ffd700; word-break: break-all; text-align: right; }
 
-        .diff-btn { width: 260px; padding: 13px; font-size: 11px; margin-bottom: 6px; }
+        .diff-btn { width: 260px; padding: 14px; font-size: 11px; margin-bottom: 6px; }
         .back-btn { background: #111 !important; color: #888 !important; border-color: #444 !important; margin-top: 12px; }
 
         #dialogue-box { width: 85%; max-width: 400px; text-align: center; font-size: 12px; line-height: 1.8; color: var(--bone); min-height: 60px; white-space: pre-wrap; transition: color 0.5s; }
@@ -172,6 +172,7 @@
 <body class="theme-normal">
     <div class="scanlines"></div>
     
+    <!-- Главное меню -->
     <div class="overlay-screen" id="main-menu" style="display: none;">
         <h1>КОСТИ</h1>
         <div class="global-stats">
@@ -192,13 +193,27 @@
                 <span class="value" style="color:var(--event);"><span id="global-tickets-display">0</span> 🎟</span>
             </div>
         </div>
-        <button class="btn diff-btn" onclick="startCampaign()">КАМПАНИЯ</button>
-        <button class="btn diff-btn" onclick="openCoopMenu()">КООП (ДУЭЛЬ)</button>
+        <button class="btn diff-btn" onclick="openPlayMenu()">ИГРАТЬ</button>
         <button class="btn diff-btn" onclick="openProfile()">ПРОФИЛЬ</button>
         <button class="btn diff-btn" onclick="openCasino()">КАЗИНО (АВТОМАТ)</button>
+        <button class="btn diff-btn" style="border-color: #444; background: #111; color: #ccc;" onclick="openMiscMenu()">РАЗНОЕ</button>
+    </div>
+
+    <!-- Подменю: ИГРАТЬ -->
+    <div class="overlay-screen" id="play-screen" style="display: none;">
+        <h1>ИГРАТЬ</h1>
+        <button class="btn diff-btn" onclick="startCampaignFromPlay()">КАМПАНИЯ</button>
+        <button class="btn diff-btn" onclick="openCoopMenu()">КООП</button>
+        <button class="btn diff-btn back-btn" onclick="closeToMenu('play-screen')">НАЗАД</button>
+    </div>
+
+    <!-- Подменю: РАЗНОЕ -->
+    <div class="overlay-screen" id="misc-screen" style="display: none;">
+        <h1>РАЗНОЕ</h1>
         <button class="btn diff-btn" onclick="openTalk()">ПОГОВОРИТЬ С НЕЙ</button>
         <button class="btn diff-btn" onclick="openLibrary()">БИБЛИОТЕКА</button>
         <button class="btn diff-btn" style="border-color: #444; background: #111; color: #ccc;" onclick="openSaveMenu()">СОХРАНЕНИЕ</button>
+        <button class="btn diff-btn back-btn" onclick="closeToMenu('misc-screen')">НАЗАД</button>
     </div>
 
     <div class="overlay-screen" id="profile-screen" style="display: none;">
@@ -246,7 +261,7 @@
         <button class="btn diff-btn" id="copy-invite-btn" onclick="copyCoopInvite()">СКОПИРОВАТЬ ССЫЛКУ</button>
         <input id="join-code-input" class="nick-input" type="text" maxlength="6" placeholder="КОД КОМНАТЫ...">
         <button class="btn diff-btn" onclick="handleJoinByCode()">ВОЙТИ ПО КОДУ</button>
-        <button class="btn diff-btn back-btn" onclick="closeToMenu('coop-screen')">НАЗАД</button>
+        <button class="btn diff-btn back-btn" onclick="backToPlay('coop-screen')">НАЗАД</button>
     </div>
 
     <div class="overlay-screen" id="save-screen" style="display: none;">
@@ -259,7 +274,7 @@
         <button class="btn diff-btn" onclick="document.getElementById('file-upload').click()">ИМПОРТ (ЗАГРУЗИТЬ)</button>
         <input type="file" id="file-upload" style="display:none" accept=".json" onchange="uploadSave(event)">
         <button class="btn diff-btn" style="background: #a82e2e; color: #fff; margin-top: 10px;" onclick="resetSave()">СБРОСИТЬ ПРОГРЕСС</button>
-        <button class="btn diff-btn back-btn" onclick="closeToMenu('save-screen')">НАЗАД</button>
+        <button class="btn diff-btn back-btn" onclick="backToMisc('save-screen')">НАЗАД</button>
     </div>
 
     <div class="overlay-screen" id="casino-screen" style="display: none;">
@@ -289,13 +304,13 @@
 
     <div class="overlay-screen" id="talk-screen" style="display: none;">
         <div id="her-text" style="width: 85%; max-width: 400px; text-align: center; font-size: 12px; line-height: 1.8; color: var(--red);"></div>
-        <button class="btn diff-btn back-btn" onclick="closeToMenu('talk-screen')">УЙТИ</button>
+        <button class="btn diff-btn back-btn" onclick="backToMisc('talk-screen')">НАЗАД</button>
     </div>
 
     <div class="overlay-screen" id="library-screen" style="display: none;">
         <h1>БИБЛИОТЕКА</h1>
         <div style="font-size: 10px; color: #888; margin-top: 20px;">Здесь пока пусто.</div>
-        <button class="btn diff-btn back-btn" style="position: absolute; bottom: 40px;" onclick="closeToMenu('library-screen')">НАЗАД</button>
+        <button class="btn diff-btn back-btn" style="position: absolute; bottom: 40px;" onclick="backToMisc('library-screen')">НАЗАД</button>
     </div>
 
     <div class="overlay-screen clickable" id="dialogue-screen" style="display: none;">
@@ -404,13 +419,24 @@
 
             if (tg.BackButton) {
                 tg.BackButton.onClick(() => {
-                    const screens = ['game-container', 'profile-screen', 'coop-screen', 'save-screen', 'casino-screen', 'talk-screen', 'library-screen'];
-                    for (const id of screens) {
-                        if (document.getElementById(id).style.display === 'flex') {
-                            if (id === 'game-container') quitToMenu();
-                            else closeToMenu(id);
-                            break;
-                        }
+                    if (document.getElementById('game-container').style.display === 'flex') {
+                        quitToMenu();
+                    } else if (document.getElementById('coop-screen').style.display === 'flex') {
+                        backToPlay('coop-screen');
+                    } else if (document.getElementById('talk-screen').style.display === 'flex') {
+                        backToMisc('talk-screen');
+                    } else if (document.getElementById('library-screen').style.display === 'flex') {
+                        backToMisc('library-screen');
+                    } else if (document.getElementById('save-screen').style.display === 'flex') {
+                        backToMisc('save-screen');
+                    } else if (document.getElementById('play-screen').style.display === 'flex') {
+                        closeToMenu('play-screen');
+                    } else if (document.getElementById('misc-screen').style.display === 'flex') {
+                        closeToMenu('misc-screen');
+                    } else if (document.getElementById('profile-screen').style.display === 'flex') {
+                        closeToMenu('profile-screen');
+                    } else if (document.getElementById('casino-screen').style.display === 'flex') {
+                        closeToMenu('casino-screen');
                     }
                 });
             }
@@ -418,10 +444,44 @@
 
         function syncBackButton() {
             if (!tg || !tg.BackButton) return;
-            const isSubScreenOpen = ['game-container', 'profile-screen', 'coop-screen', 'save-screen', 'casino-screen', 'talk-screen', 'library-screen']
-                .some(id => document.getElementById(id).style.display === 'flex');
+            const subScreens = [
+                'game-container', 'play-screen', 'misc-screen',
+                'profile-screen', 'coop-screen', 'save-screen',
+                'casino-screen', 'talk-screen', 'library-screen'
+            ];
+            const isSubScreenOpen = subScreens.some(id => document.getElementById(id).style.display === 'flex');
             if (isSubScreenOpen) tg.BackButton.show();
             else tg.BackButton.hide();
+        }
+
+        // Навигация меню
+        function openPlayMenu() {
+            document.getElementById('main-menu').style.display = 'none';
+            document.getElementById('play-screen').style.display = 'flex';
+            syncBackButton();
+        }
+
+        function openMiscMenu() {
+            document.getElementById('main-menu').style.display = 'none';
+            document.getElementById('misc-screen').style.display = 'flex';
+            syncBackButton();
+        }
+
+        function backToPlay(screenId) {
+            document.getElementById(screenId).style.display = 'none';
+            document.getElementById('play-screen').style.display = 'flex';
+            syncBackButton();
+        }
+
+        function backToMisc(screenId) {
+            document.getElementById(screenId).style.display = 'none';
+            document.getElementById('misc-screen').style.display = 'flex';
+            syncBackButton();
+        }
+
+        function startCampaignFromPlay() {
+            document.getElementById('play-screen').style.display = 'none';
+            startCampaign();
         }
 
         function haptic(style = 'light') {
@@ -646,6 +706,7 @@
         function openCoopMenu() {
             initAudio();
             document.getElementById('main-menu').style.display = 'none';
+            document.getElementById('play-screen').style.display = 'none';
             document.getElementById('coop-screen').style.display = 'flex';
             document.getElementById('coop-room-code').innerText = pvp.roomCode || '----';
             syncBackButton();
@@ -784,6 +845,7 @@
             if (room.status === 'playing' && document.getElementById('game-container').style.display !== 'flex') {
                 resetGame();
                 document.getElementById('main-menu').style.display = 'none';
+                document.getElementById('play-screen').style.display = 'none';
                 document.getElementById('coop-screen').style.display = 'none';
                 document.getElementById('dialogue-screen').style.display = 'none';
                 document.getElementById('game-container').style.display = 'flex';
@@ -902,6 +964,7 @@
 
         function openSaveMenu() {
             document.getElementById('main-menu').style.display = 'none';
+            document.getElementById('misc-screen').style.display = 'none';
             document.getElementById('save-screen').style.display = 'flex';
             syncBackButton();
         }
@@ -1002,8 +1065,10 @@
             updateProfileUI();
             syncBackButton();
         }
+
         function openLibrary() {
             document.getElementById('main-menu').style.display = 'none';
+            document.getElementById('misc-screen').style.display = 'none';
             document.getElementById('library-screen').style.display = 'flex';
             syncBackButton();
         }
@@ -1011,6 +1076,7 @@
         function openTalk() {
             initAudio();
             document.getElementById('main-menu').style.display = 'none';
+            document.getElementById('misc-screen').style.display = 'none';
             document.getElementById('talk-screen').style.display = 'flex';
             const randomPhrases = [
                 "Я пока наблюдаю за тобой...<br>Нам не о чем говорить.", 
@@ -1097,6 +1163,7 @@
             stopPvpPolling();
             document.getElementById('opp-header-label').innerHTML = 'ОНА: <span class="score" id="ai-total">0</span>';
             document.getElementById('main-menu').style.display = 'none'; 
+            document.getElementById('play-screen').style.display = 'none'; 
             if (getLocalIntroRead()) {
                 initAudio(); document.getElementById('game-container').style.display = 'flex'; 
                 let wins = getLocalWins(); initGame(wins > 0 ? 'expert' : 'hard');
