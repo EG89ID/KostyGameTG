@@ -59,6 +59,17 @@
             border: 2px solid #444;
             padding: 8px 10px;
             box-shadow: 3px 3px 0px #000;
+            cursor: pointer;
+            transition: border-color 0.2s, transform 0.1s;
+        }
+
+        .top-hud:hover {
+            border-color: var(--red);
+        }
+
+        .top-hud:active {
+            box-shadow: none;
+            transform: translate(3px, 3px);
         }
 
         .hud-avatar {
@@ -176,8 +187,6 @@
 
         .ai-board .column { flex-direction: column-reverse; justify-content: flex-start; }
         .player-board .column { flex-direction: column; justify-content: flex-start; }
-        .targetable .die { cursor: crosshair; box-shadow: 0 0 10px var(--red); }
-        .targetable .die:hover { filter: brightness(1.5); border-color: var(--highlight); }
 
         .middle-area { display: flex; align-items: center; justify-content: center; gap: 30px; height: 50px; width: 268px; }
         .status { font-size: 10px; width: 150px; text-align: center; line-height: 1.4; }
@@ -222,14 +231,6 @@
         .btn:hover:not(:disabled) { background: var(--highlight); }
         .btn:disabled { background: #555; color: #888; cursor: not-allowed; box-shadow: none; border-color: #333; }
 
-        .boosters { display: flex; gap: 10px; }
-        .booster-btn { background: #111; color: var(--event); border: 2px solid var(--event); font-family: 'Press Start 2P', monospace; font-size: 8px; padding: 6px; cursor: pointer; box-shadow: 2px 2px 0px #000; display: flex; flex-direction: column; align-items: center; gap: 4px; width: 80px; text-align: center; transition: color 0.5s, border-color 0.5s; }
-        .booster-btn:hover:not(:disabled) { background: #222; }
-        .booster-btn:active:not(:disabled) { box-shadow: none; transform: translate(2px, 2px); }
-        .booster-btn:disabled { border-color: #444; color: #444; cursor: not-allowed; }
-        .price { color: #ffd700; font-size: 8px; margin-top: 2px; pointer-events: none; }
-        .booster-btn:disabled .price { color: #555; }
-
         .floating-text {
             position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
             font-size: 16px; font-weight: bold; text-shadow: 2px 2px 0px #000;
@@ -258,8 +259,8 @@
 <body class="theme-normal">
     <div class="scanlines"></div>
 
-    <!-- HUD сверху слева -->
-    <div class="top-hud" id="top-hud">
+    <!-- HUD сверху слева (клик открывает профиль) -->
+    <div class="top-hud" id="top-hud" onclick="openProfileFromHud()" title="Открыть профиль">
         <div class="hud-avatar" id="hud-avatar">И</div>
         <div class="hud-info">
             <div class="hud-nick" id="hud-nick">Игрок</div>
@@ -274,7 +275,6 @@
     <div class="overlay-screen" id="main-menu" style="display: none;">
         <h1>КОСТИ</h1>
         <button class="btn diff-btn" onclick="openPlayMenu()">ИГРАТЬ</button>
-        <button class="btn diff-btn" onclick="openProfile()">ПРОФИЛЬ</button>
         <button class="btn diff-btn" onclick="openCasino()">КАЗИНО (АВТОМАТ)</button>
         <button class="btn diff-btn" onclick="openShop()">МАГАЗИН</button>
         <button class="btn diff-btn" style="border-color: #444; background: #111; color: #ccc;" onclick="openMiscMenu()">РАЗНОЕ</button>
@@ -293,8 +293,19 @@
         <h1>РАЗНОЕ</h1>
         <button class="btn diff-btn" onclick="openTalk()">ПОГОВОРИТЬ С НЕЙ</button>
         <button class="btn diff-btn" onclick="openLibrary()">БИБЛИОТЕКА</button>
+        <button class="btn diff-btn" onclick="openExperimentalMenu()">ЭКСПЕРИМЕНТАЛЬНЫЕ ФУНКЦИИ</button>
         <button class="btn diff-btn" style="border-color: #444; background: #111; color: #ccc;" onclick="openSaveMenu()">СОХРАНЕНИЕ</button>
         <button class="btn diff-btn back-btn" onclick="closeToMenu('misc-screen')">НАЗАД</button>
+    </div>
+
+    <!-- Подменю: ЭКСПЕРИМЕНТАЛЬНЫЕ ФУНКЦИИ -->
+    <div class="overlay-screen" id="experimental-screen" style="display: none;">
+        <h1>ЭКСПЕРИМЕНТЫ</h1>
+        <div style="font-size: 9px; color: #888; text-align: center; width: 260px; line-height: 1.6; margin-bottom: 6px;">
+            События во время матча («Она радуется», «Она расстроилась» и др.)
+        </div>
+        <button class="btn diff-btn" id="toggle-events-btn" onclick="toggleEventsSetting()">ИВЕНТЫ В ИГРЕ: ВЫКЛ</button>
+        <button class="btn diff-btn back-btn" onclick="backToMisc('experimental-screen')">НАЗАД</button>
     </div>
 
     <!-- Профиль -->
@@ -332,7 +343,7 @@
         <button class="btn diff-btn back-btn" onclick="backToPlay('coop-screen')">НАЗАД</button>
     </div>
 
-    <!-- Экран комнаты (Вариант 1: старт по кнопке хоста) -->
+    <!-- Экран комнаты -->
     <div class="overlay-screen" id="coop-room-screen" style="display: none;">
         <h1>КОМНАТА</h1>
         <div id="room-lobby-status" style="font-size: 9px; color: #888; text-align: center; margin-bottom: 4px;">
@@ -361,16 +372,13 @@
         <button class="btn diff-btn back-btn" onclick="leaveCoopRoomScreen()">НАЗАД</button>
     </div>
 
-    <!-- Магазин за билеты -->
+    <!-- Магазин (пустой) -->
     <div class="overlay-screen" id="shop-screen" style="display: none;">
         <h1>МАГАЗИН</h1>
-        <div id="shop-status-msg" style="font-size: 9px; color: var(--event); text-align: center; min-height: 14px; margin-bottom: 4px;">
-            ПОКУПКИ ЗА БИЛЕТЫ
+        <div style="font-size: 10px; color: #888; margin-top: 20px; text-align: center;">
+            ТОВАРОВ ПОКА НЕТ.
         </div>
-        <button class="btn diff-btn" onclick="buyStartCoinsItem()">+25 МОНЕТ В ИГРЕ (10 🎟)</button>
-        <button class="btn diff-btn" id="shop-gold-btn" onclick="applyGoldThemeItem()">ЗОЛОТАЯ ТЕМА (15 🎟)</button>
-        <button class="btn diff-btn" onclick="buyRublesPackItem()">+50 РУБЛЕЙ (20 🎟)</button>
-        <button class="btn diff-btn back-btn" onclick="closeToMenu('shop-screen')">НАЗАД</button>
+        <button class="btn diff-btn back-btn" style="margin-top: 24px;" onclick="closeToMenu('shop-screen')">НАЗАД</button>
     </div>
 
     <!-- Сохранение -->
@@ -469,11 +477,6 @@
 
         <div class="controls">
             <button class="btn" id="roll-btn">БРОСИТЬ</button>
-            <div class="boosters">
-                <button class="booster-btn" id="bst-reroll" onclick="useBooster('reroll')">ПЕРЕБРОС <div class="price">25Р</div></button>
-                <button class="booster-btn" id="bst-max" onclick="useBooster('max')">ШЕСТЁРКА <div class="price">50Р</div></button>
-                <button class="booster-btn" id="bst-destroy" onclick="useBooster('destroy')">КАРА <div class="price">75Р</div></button>
-            </div>
             <button class="btn quit-btn" onclick="quitToMenu()">СДАТЬСЯ</button>
         </div>
     </div>
@@ -490,17 +493,14 @@
         let globalTickets = parseInt(localStorage.getItem('total_tickets')) || 0;
         let accountLoaded = false;
 
+        // Экспериментальная настройка: случайные ивенты в матче (по умолчанию выключена)
+        let experimentalEventsEnabled = localStorage.getItem('exp_events_enabled') === 'true';
+
         let playerProfile = {
             id: 'LOCAL',
             username: 'нет',
             nick: 'Игрок',
             isTelegram: false
-        };
-
-        const shopState = {
-            ownedItems: [],
-            activeTheme: 'normal',
-            nextGameBonusCoins: 0
         };
 
         const pvp = {
@@ -542,6 +542,8 @@
                         backToMisc('talk-screen');
                     } else if (document.getElementById('library-screen').style.display === 'flex') {
                         backToMisc('library-screen');
+                    } else if (document.getElementById('experimental-screen').style.display === 'flex') {
+                        backToMisc('experimental-screen');
                     } else if (document.getElementById('save-screen').style.display === 'flex') {
                         backToMisc('save-screen');
                     } else if (document.getElementById('play-screen').style.display === 'flex') {
@@ -560,8 +562,9 @@
         }
 
         function syncBackButton() {
+            const isGameOpen = document.getElementById('game-container').style.display === 'flex';
             const subScreens = [
-                'game-container', 'play-screen', 'misc-screen',
+                'game-container', 'play-screen', 'misc-screen', 'experimental-screen',
                 'profile-screen', 'coop-screen', 'coop-room-screen',
                 'shop-screen', 'save-screen', 'casino-screen',
                 'talk-screen', 'library-screen'
@@ -569,9 +572,12 @@
             const isSubScreenOpen = subScreens.some(id => document.getElementById(id).style.display === 'flex');
             const isMainMenuOpen = document.getElementById('main-menu').style.display === 'flex';
             const hudEl = document.getElementById('top-hud');
+
+            // Не отображаем HUD с аватаркой и ником во время матча
             if (hudEl) {
-                hudEl.style.display = (isMainMenuOpen || isSubScreenOpen) ? 'flex' : 'none';
+                hudEl.style.display = (!isGameOpen && (isMainMenuOpen || isSubScreenOpen)) ? 'flex' : 'none';
             }
+
             if (tg && tg.BackButton) {
                 if (isSubScreenOpen) tg.BackButton.show();
                 else tg.BackButton.hide();
@@ -591,11 +597,52 @@
             syncBackButton();
         }
 
+        function openExperimentalMenu() {
+            document.getElementById('misc-screen').style.display = 'none';
+            document.getElementById('experimental-screen').style.display = 'flex';
+            updateExperimentalUI();
+            syncBackButton();
+        }
+
+        function updateExperimentalUI() {
+            const btn = document.getElementById('toggle-events-btn');
+            if (!btn) return;
+            if (experimentalEventsEnabled) {
+                btn.innerText = 'ИВЕНТЫ В ИГРЕ: ВКЛ';
+                btn.style.background = '#2e8f2e';
+            } else {
+                btn.innerText = 'ИВЕНТЫ В ИГРЕ: ВЫКЛ';
+                btn.style.background = 'var(--red)';
+            }
+        }
+
+        function toggleEventsSetting() {
+            experimentalEventsEnabled = !experimentalEventsEnabled;
+            localStorage.setItem('exp_events_enabled', String(experimentalEventsEnabled));
+            updateExperimentalUI();
+            haptic('light');
+        }
+
         function openShop() {
             initAudio();
             document.getElementById('main-menu').style.display = 'none';
             document.getElementById('shop-screen').style.display = 'flex';
-            updateShopUI();
+            syncBackButton();
+        }
+
+        function openProfileFromHud() {
+            if (document.getElementById('game-container').style.display === 'flex') return;
+            const screens = [
+                'main-menu', 'play-screen', 'misc-screen', 'experimental-screen',
+                'coop-screen', 'coop-room-screen', 'shop-screen',
+                'save-screen', 'casino-screen', 'talk-screen', 'library-screen'
+            ];
+            screens.forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.style.display = 'none';
+            });
+            document.getElementById('profile-screen').style.display = 'flex';
+            updateProfileUI();
             syncBackButton();
         }
 
@@ -802,9 +849,6 @@
                         localStorage.setItem(`player_nick_${uid}`, playerProfile.nick);
                         localStorage.setItem('player_nick', playerProfile.nick);
                     }
-                    if (Array.isArray(remote.ownedItems)) shopState.ownedItems = remote.ownedItems;
-                    if (typeof remote.activeTheme === 'string') shopState.activeTheme = remote.activeTheme;
-                    if (typeof remote.nextGameBonusCoins === 'number') shopState.nextGameBonusCoins = remote.nextGameBonusCoins;
 
                     accountLoaded = true;
                     setSyncBadge('СИНХРОНИЗИРОВАНО', '#32cd32');
@@ -820,7 +864,6 @@
             syncLocalAccountCache();
             updateGlobalDisplays(false);
             updateProfileUI();
-            updateShopUI();
         }
 
         function syncLocalAccountCache() {
@@ -845,9 +888,6 @@
                 tickets: globalTickets,
                 wins: getLocalWins(),
                 introRead: getLocalIntroRead(),
-                ownedItems: shopState.ownedItems,
-                activeTheme: shopState.activeTheme,
-                nextGameBonusCoins: shopState.nextGameBonusCoins,
                 updatedAt: Date.now()
             };
 
@@ -857,77 +897,6 @@
             } catch (_) {
                 setSyncBadge('ОШИБКА СЕТИ', '#d14141');
             }
-        }
-
-        async function saveShopData() {
-            await saveAccountData();
-            updateShopUI();
-        }
-
-        function updateShopUI() {
-            const statusEl = document.getElementById('shop-status-msg');
-            const goldBtn = document.getElementById('shop-gold-btn');
-            if (goldBtn) {
-                const hasGold = shopState.ownedItems.includes('theme_gold');
-                if (hasGold && shopState.activeTheme === 'gold') {
-                    goldBtn.innerText = 'ЗОЛОТАЯ ТЕМА (ВКЛЮЧЕНА)';
-                } else if (hasGold) {
-                    goldBtn.innerText = 'ЗОЛОТАЯ ТЕМА (ВКЛЮЧИТЬ)';
-                } else {
-                    goldBtn.innerText = 'ЗОЛОТАЯ ТЕМА (15 🎟)';
-                }
-            }
-            if (statusEl && shopState.nextGameBonusCoins > 0) {
-                statusEl.innerText = `БОНУС К СЛЕД. ИГРЕ: +${shopState.nextGameBonusCoins} МОНЕТ`;
-            } else if (statusEl) {
-                statusEl.innerText = 'ПОКУПКИ ЗА БИЛЕТЫ';
-            }
-        }
-
-        async function buyWithTickets(itemId, costTickets, onSuccess, statusNote) {
-            if (globalTickets < costTickets) {
-                haptic('warning');
-                const statusEl = document.getElementById('shop-status-msg');
-                if (statusEl) statusEl.innerText = 'НЕДОСТАТОЧНО БИЛЕТОВ!';
-                return;
-            }
-            globalTickets -= costTickets;
-            if (!shopState.ownedItems.includes(itemId)) {
-                shopState.ownedItems.push(itemId);
-            }
-            onSuccess();
-            playSound('buy');
-            haptic('success');
-            updateGlobalDisplays(true);
-            await saveShopData();
-            const statusEl = document.getElementById('shop-status-msg');
-            if (statusEl && statusNote) statusEl.innerText = statusNote;
-        }
-
-        function buyStartCoinsItem() {
-            buyWithTickets('start_coins_25', 10, () => {
-                shopState.nextGameBonusCoins += 25;
-            }, 'КУПЛЕНО: +25 МОНЕТ В СЛЕД. ИГРЕ');
-        }
-
-        function applyGoldThemeItem() {
-            if (shopState.ownedItems.includes('theme_gold')) {
-                shopState.activeTheme = shopState.activeTheme === 'gold' ? 'normal' : 'gold';
-                setTint(shopState.activeTheme === 'gold' ? 'gold' : 'normal');
-                playSound('buy');
-                saveShopData();
-                return;
-            }
-            buyWithTickets('theme_gold', 15, () => {
-                shopState.activeTheme = 'gold';
-                setTint('gold');
-            }, 'ЗОЛОТАЯ ТЕМА АКТИВИРОВАНА!');
-        }
-
-        function buyRublesPackItem() {
-            buyWithTickets('rubles_50', 20, () => {
-                globalRubles += 50;
-            }, 'КУПЛЕНО: +50 РУБЛЕЙ!');
         }
 
         async function forceSyncNow() {
@@ -952,14 +921,7 @@
             showAlert(`Ник сохранён: ${playerProfile.nick}`);
         }
 
-        function openProfile() {
-            document.getElementById('main-menu').style.display = 'none';
-            document.getElementById('profile-screen').style.display = 'flex';
-            updateProfileUI();
-            syncBackButton();
-        }
-
-        // --- Coop PvP (Вариант 1: старт по кнопке хоста) ---
+        // --- Coop PvP ---
         function openCoopMenu() {
             initAudio();
             cleanupOldRooms();
@@ -1255,7 +1217,6 @@
             }
 
             updateUI();
-            updateBoostersUI();
 
             if (room.status === 'finished' && !pvp.gameOverShown) {
                 pvp.gameOverShown = true;
@@ -1379,9 +1340,6 @@
                 globalTickets = 0;
                 setLocalWins(0);
                 setLocalIntroRead(false);
-                shopState.ownedItems = [];
-                shopState.activeTheme = 'normal';
-                shopState.nextGameBonusCoins = 0;
                 localStorage.removeItem(`player_nick_${playerProfile.id}`);
                 localStorage.removeItem('player_nick');
                 syncLocalAccountCache();
@@ -1581,14 +1539,14 @@
         }
 
         const state = {
-            player: [[], [], []], ai: [[], [], []], turn: 'player', currentDie: null, isRolling: false, difficulty: 'hard', turnCount: 0, playerCoins: 0, aiCoins: 0, activeBooster: null,
-            prices: { reroll: 25, max: 50, destroy: 75 }, activeEvent: null, eventTurnsLeft: 0
+            player: [[], [], []], ai: [[], [], []], turn: 'player', currentDie: null, isRolling: false, difficulty: 'hard', turnCount: 0, playerCoins: 0, aiCoins: 0,
+            activeEvent: null, eventTurnsLeft: 0
         };
 
         function resetGame() {
-            state.player = [[], [], []]; state.ai = [[], [], []]; state.turn = 'player'; state.currentDie = null; state.isRolling = false; state.turnCount = 0; state.playerCoins = 0; state.aiCoins = 0; state.activeBooster = null; state.activeEvent = null; state.eventTurnsLeft = 0;
+            state.player = [[], [], []]; state.ai = [[], [], []]; state.turn = 'player'; state.currentDie = null; state.isRolling = false; state.turnCount = 0; state.playerCoins = 0; state.aiCoins = 0; state.activeEvent = null; state.eventTurnsLeft = 0;
             Array.from(document.querySelectorAll('.column')).forEach(c => c.innerHTML = ''); 
-            setTint(shopState.activeTheme === 'gold' ? 'gold' : 'normal'); updateEventUI(); updateUI();
+            setTint('normal'); updateEventUI(); updateUI();
             currentDieEl.className = 'die hidden'; statusText.innerHTML = 'Ваш ход!<br>Бросайте.'; rollBtn.disabled = false;
         }
 
@@ -1611,7 +1569,7 @@
         function setTint(themeClass) { document.body.className = `theme-${themeClass}`; }
         
         function updateEventUI() {
-            if (state.eventTurnsLeft > 0) {
+            if (experimentalEventsEnabled && state.eventTurnsLeft > 0) {
                 const turns = state.eventTurnsLeft;
                 switch (state.activeEvent) {
                     case 'gold_rush': setTint('gold'); eventBanner.innerText = `ЗОЛОТАЯ ЛИХОРАДКА! (x2) [Ходов: ${turns}]`; break;
@@ -1622,7 +1580,13 @@
                     case 'confusion': setTint('purple'); eventBanner.innerText = `ОНА ВАС ЗАПУТАЛА! [Ходов: ${turns}]`; break;
                 }
                 eventBanner.style.color = 'var(--event)'; eventBanner.style.textShadow = `2px 2px 0px #000, 0 0 10px var(--event)`;
-            } else { setTint(shopState.activeTheme === 'gold' ? 'gold' : 'normal'); eventBanner.innerText = ''; eventBanner.style.textShadow = 'none'; }
+            } else {
+                state.activeEvent = null;
+                state.eventTurnsLeft = 0;
+                setTint('normal');
+                eventBanner.innerText = '';
+                eventBanner.style.textShadow = 'none';
+            }
         }
 
         function showTempBanner(text, color, themeClass, duration) {
@@ -1639,7 +1603,13 @@
 
         function applyGreedDamage() { if (state.playerCoins > 0) { let burn = Math.max(1, Math.floor(state.playerCoins * 0.15)); state.playerCoins = Math.max(0, state.playerCoins - burn); showFloatingText('player-coins-container', `-${burn} Р`, '#ff0000'); updateUI(); } }
         function applyEventTurnEffects() { if (state.activeEvent === 'acid_rain') applyAcidRainDamage(); if (state.activeEvent === 'greed') applyGreedDamage(); }
-        function setGlobalEvent(eventName, turns) { state.activeEvent = eventName; state.eventTurnsLeft = turns; playSound('buy'); if (eventName === 'acid_rain') applyAcidRainDamage(); if (eventName === 'greed') applyGreedDamage(); updateEventUI(); }
+        function setGlobalEvent(eventName, turns) {
+            if (!experimentalEventsEnabled) return;
+            state.activeEvent = eventName; state.eventTurnsLeft = turns; playSound('buy');
+            if (eventName === 'acid_rain') applyAcidRainDamage();
+            if (eventName === 'greed') applyGreedDamage();
+            updateEventUI();
+        }
 
         function triggerAcidRain() { setGlobalEvent('acid_rain', 3); } function triggerGoldRush() { setGlobalEvent('gold_rush', 3); }
         function triggerJoy() { setGlobalEvent('joy', 3); } function triggerGreed() { if (state.playerCoins <= 0) { triggerSadness(); return; } setGlobalEvent('greed', 3); }
@@ -1649,12 +1619,6 @@
             resetGame();
             state.difficulty = diff;
             if (diff === 'expert') { state.aiCoins = 50; }
-            if (shopState.nextGameBonusCoins > 0) {
-                state.playerCoins += shopState.nextGameBonusCoins;
-                shopState.nextGameBonusCoins = 0;
-                saveShopData();
-            }
-            updateBoostersUI();
             updateUI();
         }
 
@@ -1680,7 +1644,6 @@
             if (id) div.dataset.id = id;
             div.className = `die die-small val-${val} ${type === 'poison' ? 'poison' : ''}`;
             div.innerHTML = `<div class="dot tl"></div><div class="dot tc"></div><div class="dot tr"></div><div class="dot ml"></div><div class="dot mc"></div><div class="dot mr"></div><div class="dot bl"></div><div class="dot bc"></div><div class="dot br"></div>`;
-            if (owner === 'ai') { div.onclick = (e) => { if (state.activeBooster === 'destroy') { e.stopPropagation(); executeDestroy('player', colIndex, val, dieIndex); } }; }
             return div;
         }
 
@@ -1702,53 +1665,8 @@
                     col.appendChild(dieEl);
                 } else {
                     dieEl.className = `die die-small val-${dieData.v} ${dieData.t === 'poison' ? 'poison' : ''}`;
-                    if (owner === 'ai') {
-                        dieEl.onclick = (e) => { if (state.activeBooster === 'destroy') { e.stopPropagation(); executeDestroy('player', colIndex, dieData.v, idx); } };
-                    }
                 }
             });
-        }
-
-        function updateBoostersUI() {
-            const hasAiDice = state.ai.flat().length > 0;
-            document.getElementById('bst-reroll').disabled = state.playerCoins < state.prices.reroll || state.currentDie === null || state.isRolling || state.turn !== 'player';
-            document.getElementById('bst-max').disabled = state.playerCoins < state.prices.max || state.currentDie === null || state.isRolling || state.turn !== 'player';
-            document.getElementById('bst-destroy').disabled = state.playerCoins < state.prices.destroy || state.turn !== 'player' || !hasAiDice;
-        }
-
-        function useBooster(type) {
-            if (state.playerCoins < state.prices[type] || state.turn !== 'player' || state.isRolling) return;
-            playSound('buy'); haptic('light'); state.playerCoins -= state.prices[type];
-            if (type === 'reroll' && state.currentDie !== null) {
-                state.currentDie = getNextDie(); currentDieEl.className = `die val-${state.currentDie.v} ${state.currentDie.t === 'poison' ? 'poison' : ''}`;
-            } else if (type === 'max' && state.currentDie !== null) {
-                state.currentDie.v = 6; currentDieEl.className = `die val-6 ${state.currentDie.t === 'poison' ? 'poison' : ''}`;
-            } else if (type === 'destroy') {
-                state.activeBooster = 'destroy'; statusText.innerHTML = '<span style="color:var(--red)">ВЫБЕРИТЕ КУБИК<br>СОПЕРНИКА!</span>'; document.querySelector('.ai-board').classList.add('targetable');
-            }
-            updateUI(); updateBoostersUI();
-            if (pvp.active && type !== 'destroy') pushPvpMove(pvp.role);
-        }
-
-        function executeDestroy(attacker, colIndex, val, dieIndex) {
-            if(attacker === 'player') { state.activeBooster = null; document.querySelector('.ai-board').classList.remove('targetable'); statusText.innerHTML = 'Выберите<br>колонку ↓'; }
-            playSound('shatter'); haptic('heavy');
-            const targetColId = attacker === 'player' ? `ai-col-${colIndex}` : `player-col-${colIndex}`;
-            const targetBoard = attacker === 'player' ? state.ai : state.player;
-            const oppCol = document.getElementById(targetColId); 
-            const diceDivs = Array.from(oppCol.querySelectorAll('.die:not(.shatter)'));
-            
-            if (diceDivs[dieIndex]) {
-                diceDivs[dieIndex].classList.add('shatter');
-                triggerScreenShake(); 
-                setTimeout(() => { 
-                    targetBoard[colIndex].splice(dieIndex, 1); 
-                    diceDivs[dieIndex].remove(); 
-                    updateUI(); updateBoostersUI(); 
-                    if (pvp.active && attacker === 'player') pushPvpMove(pvp.role);
-                    if(!pvp.active && attacker === 'ai') finishMove('ai'); 
-                }, 600);
-            }
         }
 
         rollBtn.addEventListener('click', () => { if (state.turn !== 'player' || state.isRolling || state.currentDie !== null) return; startRoll('player'); });
@@ -1756,7 +1674,7 @@
         function startRoll(roller) {
             state.isRolling = true; rollBtn.disabled = true;
             if (roller === 'player') haptic('light');
-            currentDieEl.classList.remove('hidden'); updateBoostersUI();
+            currentDieEl.classList.remove('hidden');
             statusText.innerHTML = 'Бросаем...<br>&nbsp;'; currentDieEl.classList.add('rolling');
             
             let rollInterval = setInterval(() => { currentDieEl.className = `die val-${Math.floor(Math.random() * 6) + 1} rolling`; playSound('roll'); }, 100);
@@ -1769,19 +1687,20 @@
                 if (roller === 'player') {
                     state.turnCount++;
                     const isAnyEventActive = state.activeEvent !== null;
-                    if (!pvp.active && Math.random() < 0.15 && state.turnCount > 1 && !isAnyEventActive) {
-                        const evs = [triggerAcidRain, triggerGoldRush, triggerJoy, triggerGreed, triggerSadness, triggerConfusion]; evs[Math.floor(Math.random() * evs.length)]();
+                    if (experimentalEventsEnabled && !pvp.active && Math.random() < 0.15 && state.turnCount > 1 && !isAnyEventActive) {
+                        const evs = [triggerAcidRain, triggerGoldRush, triggerJoy, triggerGreed, triggerSadness, triggerConfusion];
+                        evs[Math.floor(Math.random() * evs.length)]();
                     }
-                    updateBoostersUI(); updateUI();
+                    updateUI();
                     if (pvp.active) pushPvpMove(pvp.role);
                 } else { setTimeout(aiLogicStep, 800); }
             }, 1000);
         }
 
         function placeDie(colIndex) {
-            if (state.turn !== 'player' || state.currentDie === null || state.isRolling || state.activeBooster === 'destroy') return;
+            if (state.turn !== 'player' || state.currentDie === null || state.isRolling) return;
             
-            if (state.activeEvent === 'confusion') {
+            if (experimentalEventsEnabled && state.activeEvent === 'confusion') {
                 let availableCols = [0,1,2].filter(c => state.player[c].length < 3 && c !== colIndex);
                 if (availableCols.length > 0) colIndex = availableCols[Math.floor(Math.random() * availableCols.length)];
             }
@@ -1820,7 +1739,7 @@
                     }
 
                     const oppScoreAfter = calculateColumnScore(oppBoard[colIndex]);
-                    const multiplier = state.activeEvent === 'gold_rush' ? 2 : 1;
+                    const multiplier = (experimentalEventsEnabled && state.activeEvent === 'gold_rush') ? 2 : 1;
                     const scoreLost = (oppScoreBefore - oppScoreAfter) * multiplier;
                     
                     if (scoreLost > 0) showFloatingText(oppColId, `+${scoreLost} Р`, '#ffd700');
@@ -1828,7 +1747,6 @@
                     finishMove(who);
                 }, 600);
             } else { finishMove(who); }
-            updateBoostersUI();
         }
 
         function finishMove(who) {
@@ -1849,7 +1767,7 @@
                 return;
             }
 
-            if (who === 'ai' && state.eventTurnsLeft > 0) {
+            if (experimentalEventsEnabled && who === 'ai' && state.eventTurnsLeft > 0) {
                 state.eventTurnsLeft--;
                 if (state.eventTurnsLeft === 0) state.activeEvent = null; else applyEventTurnEffects();
                 updateEventUI();
@@ -1864,41 +1782,6 @@
         }
 
         function aiLogicStep() {
-            if (state.difficulty !== 'easy' && state.activeEvent !== 'joy') {
-                const hasPlayerDice = state.player.flat().length > 0;
-                const priceMod = state.difficulty === 'expert' ? 0.5 : 1;
-                
-                if (state.aiCoins >= state.prices.destroy * priceMod && hasPlayerDice && (state.difficulty === 'hard' || state.difficulty === 'expert')) {
-                    playSound('buy'); state.aiCoins -= Math.floor(state.prices.destroy * priceMod); showTempBanner("ОНА ИСПОЛЬЗОВАЛА КАРУ!", 'var(--event)', null, 2000);
-                    
-                    let maxVal = -1;
-                    let candidates = [];
-                    for (let c = 0; c < 3; c++) {
-                        for (let i = 0; i < state.player[c].length; i++) {
-                            const v = state.player[c][i].v;
-                            if (v > maxVal) {
-                                maxVal = v;
-                                candidates = [{c, i}];
-                            } else if (v === maxVal) {
-                                candidates.push({c, i});
-                            }
-                        }
-                    }
-                    if (candidates.length > 0) {
-                        const target = candidates[Math.floor(Math.random() * candidates.length)];
-                        updateUI(); 
-                        setTimeout(() => executeDestroy('ai', target.c, maxVal, target.i), 500); 
-                        return; 
-                    }
-                }
-                if (state.currentDie.v <= 3 && state.aiCoins >= state.prices.max * priceMod) {
-                    playSound('buy'); state.aiCoins -= Math.floor(state.prices.max * priceMod); state.currentDie.v = 6;
-                    currentDieEl.className = `die val-6 ${state.currentDie.t === 'poison' ? 'poison' : ''}`; showTempBanner("ОНА ИСПОЛЬЗОВАЛА ШЕСТЁРКУ!", 'var(--event)', null, 2000); updateUI();
-                } else if (state.currentDie.v <= 2 && state.aiCoins >= state.prices.reroll * priceMod) {
-                    playSound('buy'); state.aiCoins -= Math.floor(state.prices.reroll * priceMod); state.currentDie = getNextDie();
-                    currentDieEl.className = `die val-${state.currentDie.v} ${state.currentDie.t === 'poison' ? 'poison' : ''}`; showTempBanner("ОНА ИСПОЛЬЗОВАЛА ПЕРЕБРОС!", 'var(--event)', null, 2000); updateUI();
-                }
-            }
             setTimeout(aiMakeMove, 500);
         }
 
@@ -1907,9 +1790,9 @@
             if (availableCols.length === 0) return;
             let chosenCol = availableCols[0];
             
-            if (state.activeEvent === 'confusion') {
+            if (experimentalEventsEnabled && state.activeEvent === 'confusion') {
                 chosenCol = availableCols[Math.floor(Math.random() * availableCols.length)];
-            } else if (state.difficulty === 'easy' || state.activeEvent === 'joy') {
+            } else if (state.difficulty === 'easy' || (experimentalEventsEnabled && state.activeEvent === 'joy')) {
                 chosenCol = availableCols[Math.floor(Math.random() * availableCols.length)];
             } else if (state.difficulty === 'normal') {
                 let canDestroy = false; for (let col of availableCols) { if (state.player[col].some(d => d.v === state.currentDie.v)) { chosenCol = col; canDestroy = true; break; } }
