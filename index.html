@@ -47,6 +47,71 @@
             pointer-events: none; z-index: 100;
         }
 
+        .top-hud {
+            position: fixed;
+            top: calc(env(safe-area-inset-top, 0px) + 12px);
+            left: calc(env(safe-area-inset-left, 0px) + 12px);
+            z-index: 70;
+            display: none;
+            align-items: center;
+            gap: 10px;
+            background: rgba(21, 21, 21, 0.92);
+            border: 2px solid #444;
+            padding: 8px 10px;
+            box-shadow: 3px 3px 0px #000;
+        }
+
+        .hud-avatar {
+            width: 36px;
+            height: 36px;
+            border: 2px solid var(--red);
+            background: #1a1a1a;
+            color: var(--bone);
+            font-size: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            overflow: hidden;
+        }
+
+        .hud-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            image-rendering: pixelated;
+        }
+
+        .hud-info {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .hud-nick {
+            font-size: 10px;
+            color: var(--bone);
+            max-width: 140px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .hud-balances {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 9px;
+        }
+
+        .hud-rubles {
+            color: #ffd700;
+        }
+
+        .hud-tickets {
+            color: var(--event);
+        }
+
         .overlay-screen {
             position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: var(--bg-color);
             display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 60; gap: 12px;
@@ -171,28 +236,22 @@
 </head>
 <body class="theme-normal">
     <div class="scanlines"></div>
-    
+
+    <!-- HUD сверху слева -->
+    <div class="top-hud" id="top-hud">
+        <div class="hud-avatar" id="hud-avatar">И</div>
+        <div class="hud-info">
+            <div class="hud-nick" id="hud-nick">Игрок</div>
+            <div class="hud-balances">
+                <span class="hud-rubles"><span id="hud-rubles">0</span> Р</span>
+                <span class="hud-tickets"><span id="hud-tickets">0</span> 🎟</span>
+            </div>
+        </div>
+    </div>
+
     <!-- Главное меню -->
     <div class="overlay-screen" id="main-menu" style="display: none;">
         <h1>КОСТИ</h1>
-        <div class="global-stats">
-            <div class="stat-row">
-                <span class="label">ИГРОК:</span>
-                <span class="value" id="menu-nick-display" style="color: var(--bone); font-size: 11px;">@player</span>
-            </div>
-            <div class="stat-row">
-                <span class="label">TG ID:</span>
-                <span class="value" id="menu-tg-id" style="color: #888; font-size: 9px;">LOCAL</span>
-            </div>
-            <div class="stat-row">
-                <span class="label">РУБЛИ:</span>
-                <span class="value"><span id="global-rubles-display">0</span> Р</span>
-            </div>
-            <div class="stat-row">
-                <span class="label">БИЛЕТЫ:</span>
-                <span class="value" style="color:var(--event);"><span id="global-tickets-display">0</span> 🎟</span>
-            </div>
-        </div>
         <button class="btn diff-btn" onclick="openPlayMenu()">ИГРАТЬ</button>
         <button class="btn diff-btn" onclick="openProfile()">ПРОФИЛЬ</button>
         <button class="btn diff-btn" onclick="openCasino()">КАЗИНО (АВТОМАТ)</button>
@@ -216,20 +275,17 @@
         <button class="btn diff-btn back-btn" onclick="closeToMenu('misc-screen')">НАЗАД</button>
     </div>
 
+    <!-- Профиль -->
     <div class="overlay-screen" id="profile-screen" style="display: none;">
         <h1>ПРОФИЛЬ</h1>
         <div class="global-stats">
             <div class="stat-row">
-                <span class="label">ИМЯ:</span>
-                <span class="value" id="prof-tg-name" style="color: var(--bone); font-size: 10px;">Игрок</span>
-            </div>
-            <div class="stat-row">
                 <span class="label">НИК:</span>
-                <span class="value" id="prof-nick-display" style="color: var(--event); font-size: 11px;">@player</span>
+                <span class="value" id="prof-nick-display" style="color: var(--bone); font-size: 11px;">Игрок</span>
             </div>
             <div class="stat-row">
-                <span class="label">TG ID:</span>
-                <span class="value" id="prof-id" style="color: #888; font-size: 9px;">LOCAL</span>
+                <span class="label">ЮЗ:</span>
+                <span class="value" id="prof-username" style="color: var(--event); font-size: 10px;">нет</span>
             </div>
             <div class="stat-row">
                 <span class="label">ПОБЕД:</span>
@@ -245,29 +301,45 @@
         <button class="btn diff-btn back-btn" onclick="closeToMenu('profile-screen')">НАЗАД</button>
     </div>
 
+    <!-- Экран КООП -->
     <div class="overlay-screen" id="coop-screen" style="display: none;">
         <h1>КООП</h1>
-        <div id="coop-status-text" style="width: 260px; font-size: 9px; line-height: 1.6; color: var(--bone); text-align: center; margin-bottom: 6px;">
-            Создай комнату и отправь приглашение другу или войди по коду.
-        </div>
-        <div class="global-stats">
-            <div class="stat-row">
-                <span class="label">КОМНАТА:</span>
-                <span class="value" id="coop-room-code" style="color: var(--event);">----</span>
-            </div>
-        </div>
         <button class="btn diff-btn" id="create-room-btn" onclick="handleCreateRoom()">СОЗДАТЬ КОМНАТУ</button>
-        <button class="btn diff-btn" id="share-invite-btn" onclick="shareCoopInvite()">ОТПРАВИТЬ ПРИГЛАШЕНИЕ</button>
-        <button class="btn diff-btn" id="copy-invite-btn" onclick="copyCoopInvite()">СКОПИРОВАТЬ ССЫЛКУ</button>
         <input id="join-code-input" class="nick-input" type="text" maxlength="6" placeholder="КОД КОМНАТЫ...">
         <button class="btn diff-btn" onclick="handleJoinByCode()">ВОЙТИ ПО КОДУ</button>
         <button class="btn diff-btn back-btn" onclick="backToPlay('coop-screen')">НАЗАД</button>
     </div>
 
+    <!-- Экран созданной комнаты -->
+    <div class="overlay-screen" id="coop-room-screen" style="display: none;">
+        <h1>КОМНАТА</h1>
+        <div class="global-stats">
+            <div class="stat-row">
+                <span class="label">КОД:</span>
+                <span class="value" id="room-code-display" style="color: var(--event);">----</span>
+            </div>
+        </div>
+        <button class="btn diff-btn" onclick="shareCoopInvite()">ПРИГЛАСИТЬ</button>
+
+        <div class="global-stats" id="room-players-box" style="margin-top: 6px;">
+            <div class="stat-row">
+                <span class="label">ХОСТ:</span>
+                <span class="value" id="room-host-nick" style="color: var(--bone);">---</span>
+            </div>
+            <div class="stat-row">
+                <span class="label">ИГРОК 2:</span>
+                <span class="value" id="room-guest-nick" style="color: #888;">ОЖИДАНИЕ...</span>
+            </div>
+        </div>
+
+        <button class="btn diff-btn back-btn" onclick="leaveCoopRoomScreen()">НАЗАД</button>
+    </div>
+
+    <!-- Сохранение -->
     <div class="overlay-screen" id="save-screen" style="display: none;">
         <h1>СОХРАНЕНИЕ</h1>
         <div style="font-size: 10px; color: #888; text-align: center; margin-bottom: 20px; width: 240px; line-height: 1.5;">
-            Прогресс привязан к вашему Telegram ID. Также можно скачать резервную копию.
+            Прогресс привязан к вашему аккаунту. Также можно скачать резервную копию.
         </div>
         <button class="btn diff-btn" onclick="forceSyncNow()">СИНХРОНИЗИРОВАТЬ</button>
         <button class="btn diff-btn" onclick="downloadSave()">ЭКСПОРТ (СКАЧАТЬ)</button>
@@ -277,19 +349,9 @@
         <button class="btn diff-btn back-btn" onclick="backToMisc('save-screen')">НАЗАД</button>
     </div>
 
+    <!-- Казино -->
     <div class="overlay-screen" id="casino-screen" style="display: none;">
         <h1>КАЗИНО</h1>
-        <div class="global-stats" style="margin-bottom: 10px;">
-            <div class="stat-row">
-                <span class="label">РУБЛИ:</span>
-                <span class="value" id="casino-rubles">0</span> Р
-            </div>
-            <div class="stat-row">
-                <span class="label">БИЛЕТЫ:</span>
-                <span class="value" style="color:var(--event);" id="casino-tickets">0</span> 🎟
-            </div>
-        </div>
-        
         <div id="casino-msg" style="height: 20px; font-size: 10px; color: var(--event); margin-bottom: 20px; text-align: center;">БРОСАЙ КУБИКИ!</div>
 
         <div style="display: flex; gap: 15px; margin-bottom: 30px; background: var(--board-bg); padding: 20px; border: 4px solid var(--red); box-shadow: 4px 4px 0px #000;">
@@ -302,22 +364,26 @@
         <button class="btn diff-btn back-btn" onclick="closeToMenu('casino-screen')">В МЕНЮ</button>
     </div>
 
+    <!-- Поговорить с ней -->
     <div class="overlay-screen" id="talk-screen" style="display: none;">
         <div id="her-text" style="width: 85%; max-width: 400px; text-align: center; font-size: 12px; line-height: 1.8; color: var(--red);"></div>
         <button class="btn diff-btn back-btn" onclick="backToMisc('talk-screen')">НАЗАД</button>
     </div>
 
+    <!-- Библиотека -->
     <div class="overlay-screen" id="library-screen" style="display: none;">
         <h1>БИБЛИОТЕКА</h1>
         <div style="font-size: 10px; color: #888; margin-top: 20px;">Здесь пока пусто.</div>
         <button class="btn diff-btn back-btn" style="position: absolute; bottom: 40px;" onclick="backToMisc('library-screen')">НАЗАД</button>
     </div>
 
+    <!-- Диалоги -->
     <div class="overlay-screen clickable" id="dialogue-screen" style="display: none;">
         <div id="dialogue-box"></div>
         <div id="dialogue-prompt">НАЖМИТЕ, ЧТОБЫ ПРОДОЛЖИТЬ</div>
     </div>
 
+    <!-- Конец игры -->
     <div class="overlay-screen" id="game-over" style="display: none;">
         <h1 id="winner-text">ВЫ ПОБЕДИЛИ!</h1>
         <div style="font-size: 12px; margin-bottom: 25px; color: #ffd700; text-align: center; line-height: 1.5;">
@@ -326,6 +392,7 @@
         <button class="btn diff-btn" onclick="returnToMenuFromGameOver()">В ГЛАВНОЕ МЕНЮ</button>
     </div>
 
+    <!-- Игровое поле -->
     <div class="game-container" id="game-container">
         <h2 class="header">КОСТИ</h2>
         <div id="event-banner" class="event-banner"></div>
@@ -385,8 +452,8 @@
 
         let playerProfile = {
             id: 'LOCAL',
-            tgName: 'Игрок',
-            nick: '@player',
+            username: 'нет',
+            nick: 'Игрок',
             isTelegram: false
         };
 
@@ -421,6 +488,8 @@
                 tg.BackButton.onClick(() => {
                     if (document.getElementById('game-container').style.display === 'flex') {
                         quitToMenu();
+                    } else if (document.getElementById('coop-room-screen').style.display === 'flex') {
+                        leaveCoopRoomScreen();
                     } else if (document.getElementById('coop-screen').style.display === 'flex') {
                         backToPlay('coop-screen');
                     } else if (document.getElementById('talk-screen').style.display === 'flex') {
@@ -443,15 +512,21 @@
         }
 
         function syncBackButton() {
-            if (!tg || !tg.BackButton) return;
             const subScreens = [
                 'game-container', 'play-screen', 'misc-screen',
-                'profile-screen', 'coop-screen', 'save-screen',
-                'casino-screen', 'talk-screen', 'library-screen'
+                'profile-screen', 'coop-screen', 'coop-room-screen',
+                'save-screen', 'casino-screen', 'talk-screen', 'library-screen'
             ];
             const isSubScreenOpen = subScreens.some(id => document.getElementById(id).style.display === 'flex');
-            if (isSubScreenOpen) tg.BackButton.show();
-            else tg.BackButton.hide();
+            const isMainMenuOpen = document.getElementById('main-menu').style.display === 'flex';
+            const hudEl = document.getElementById('top-hud');
+            if (hudEl) {
+                hudEl.style.display = (isMainMenuOpen || isSubScreenOpen) ? 'flex' : 'none';
+            }
+            if (tg && tg.BackButton) {
+                if (isSubScreenOpen) tg.BackButton.show();
+                else tg.BackButton.hide();
+            }
         }
 
         // Навигация меню
@@ -528,25 +603,49 @@
             const u = tg && tg.initDataUnsafe ? tg.initDataUnsafe.user : null;
             playerProfile.isTelegram = Boolean(u && u.id);
             playerProfile.id = u && u.id ? String(u.id) : getMyPlayerId();
-            playerProfile.tgName = u ? ([u.first_name, u.last_name].filter(Boolean).join(' ') || 'Игрок') : 'Игрок';
-            const fallbackNick = u && u.username
-                ? `@${u.username}`
-                : `@${playerProfile.tgName.toLowerCase().replace(/[^a-zа-я0-9_]/gi, '').slice(0, 12) || 'player'}`;
+            playerProfile.username = u && u.username ? `@${u.username}` : 'нет';
+            const defaultNick = u
+                ? ([u.first_name, u.last_name].filter(Boolean).join(' ') || u.username || 'Игрок')
+                : 'Игрок';
             const savedNick = localStorage.getItem(`player_nick_${playerProfile.id}`) || localStorage.getItem('player_nick');
-            playerProfile.nick = savedNick && savedNick.trim() ? savedNick.trim() : fallbackNick;
+            playerProfile.nick = savedNick && savedNick.trim() ? savedNick.trim() : defaultNick;
             updateProfileUI();
         }
 
+        function updateTopHud() {
+            const nickEl = document.getElementById('hud-nick');
+            const avatarEl = document.getElementById('hud-avatar');
+            const rublesEl = document.getElementById('hud-rubles');
+            const ticketsEl = document.getElementById('hud-tickets');
+
+            if (nickEl) nickEl.innerText = playerProfile.nick;
+            if (rublesEl) rublesEl.innerText = globalRubles;
+            if (ticketsEl) ticketsEl.innerText = globalTickets;
+
+            if (avatarEl) {
+                const u = tg && tg.initDataUnsafe ? tg.initDataUnsafe.user : null;
+                if (u && u.photo_url) {
+                    avatarEl.innerHTML = `<img src="${u.photo_url}" alt="avatar">`;
+                } else {
+                    const firstChar = (playerProfile.nick || 'И').trim().charAt(0).toUpperCase();
+                    avatarEl.textContent = firstChar;
+                }
+            }
+        }
+
         function updateProfileUI() {
-            const idLabel = playerProfile.isTelegram ? playerProfile.id : `${playerProfile.id} (LOCAL)`;
-            document.getElementById('menu-nick-display').innerText = playerProfile.nick;
-            document.getElementById('menu-tg-id').innerText = idLabel;
-            document.getElementById('prof-tg-name').innerText = playerProfile.tgName;
-            document.getElementById('prof-nick-display').innerText = playerProfile.nick;
-            document.getElementById('prof-id').innerText = idLabel;
-            document.getElementById('prof-wins').innerText = getLocalWins();
+            const nickEl = document.getElementById('prof-nick-display');
+            const userEl = document.getElementById('prof-username');
+            const winsEl = document.getElementById('prof-wins');
+
+            if (nickEl) nickEl.innerText = playerProfile.nick;
+            if (userEl) userEl.innerText = playerProfile.username;
+            if (winsEl) winsEl.innerText = getLocalWins();
+
             const input = document.getElementById('nick-input');
-            if (input && !input.value) input.value = playerProfile.nick.replace(/^@/, '');
+            if (input && !input.value) input.value = playerProfile.nick;
+
+            updateTopHud();
         }
 
         function getAccountStoragePrefix() {
@@ -656,7 +755,7 @@
             const payload = {
                 id: uid,
                 isTelegram: playerProfile.isTelegram,
-                tgName: playerProfile.tgName,
+                username: playerProfile.username,
                 nick: playerProfile.nick,
                 rubles: globalRubles,
                 tickets: globalTickets,
@@ -676,17 +775,17 @@
         async function forceSyncNow() {
             await saveAccountData();
             haptic('success');
-            showAlert(`Аккаунт ${playerProfile.id} синхронизирован!`);
+            showAlert('Прогресс синхронизирован!');
         }
 
         async function saveCustomNick() {
             const input = document.getElementById('nick-input');
-            const clean = (input.value || '').trim().replace(/^@+/, '').slice(0, 16);
+            const clean = (input.value || '').trim().slice(0, 16);
             if (!clean) {
                 showAlert('Введите ник.');
                 return;
             }
-            playerProfile.nick = `@${clean}`;
+            playerProfile.nick = clean;
             localStorage.setItem(`player_nick_${playerProfile.id}`, playerProfile.nick);
             localStorage.setItem('player_nick', playerProfile.nick);
             updateProfileUI();
@@ -708,8 +807,28 @@
             document.getElementById('main-menu').style.display = 'none';
             document.getElementById('play-screen').style.display = 'none';
             document.getElementById('coop-screen').style.display = 'flex';
-            document.getElementById('coop-room-code').innerText = pvp.roomCode || '----';
             syncBackButton();
+        }
+
+        function renderRoomLobby(room) {
+            const codeEl = document.getElementById('room-code-display');
+            const hostEl = document.getElementById('room-host-nick');
+            const guestEl = document.getElementById('room-guest-nick');
+
+            if (codeEl) codeEl.innerText = pvp.roomCode || '----';
+            if (hostEl) {
+                hostEl.innerText = (room && room.host && room.host.nick) ? room.host.nick : playerProfile.nick;
+                hostEl.style.color = 'var(--bone)';
+            }
+            if (guestEl) {
+                if (room && room.guest && room.guest.nick) {
+                    guestEl.innerText = room.guest.nick;
+                    guestEl.style.color = 'var(--event)';
+                } else {
+                    guestEl.innerText = 'ОЖИДАНИЕ...';
+                    guestEl.style.color = '#888';
+                }
+            }
         }
 
         function getInviteLink(code) {
@@ -723,7 +842,7 @@
             pvp.role = 'host';
             pvp.gameOverShown = false;
 
-            await fbPut(`rooms/${code}`, {
+            const initialRoom = {
                 status: 'waiting',
                 turn: 'host',
                 currentDie: null,
@@ -735,18 +854,31 @@
                     coins: 0
                 },
                 guest: null
-            });
+            };
 
-            document.getElementById('coop-room-code').innerText = code;
-            document.getElementById('coop-status-text').innerHTML =
-                `Комната <span style="color:var(--event)">${code}</span> создана!<br>Отправь ссылку другу и жди подключения.`;
+            await fbPut(`rooms/${code}`, initialRoom);
+
+            document.getElementById('coop-screen').style.display = 'none';
+            document.getElementById('coop-room-screen').style.display = 'flex';
+            renderRoomLobby(initialRoom);
             haptic('success');
+            syncBackButton();
             startPvpPolling();
+        }
+
+        function leaveCoopRoomScreen() {
+            stopPvpPolling();
+            pvp.active = false;
+            pvp.roomCode = null;
+            pvp.role = null;
+            document.getElementById('coop-room-screen').style.display = 'none';
+            document.getElementById('coop-screen').style.display = 'flex';
+            syncBackButton();
         }
 
         function shareCoopInvite() {
             if (!pvp.roomCode) {
-                showAlert('Сначала нажми «СОЗДАТЬ КОМНАТУ».');
+                showAlert('Сначала создайте комнату.');
                 return;
             }
             const url = getInviteLink(pvp.roomCode);
@@ -759,26 +891,10 @@
             }
         }
 
-        function copyCoopInvite() {
-            if (!pvp.roomCode) {
-                showAlert('Сначала нажми «СОЗДАТЬ КОМНАТУ».');
-                return;
-            }
-            const url = getInviteLink(pvp.roomCode);
-            if (navigator.clipboard && navigator.clipboard.writeText) {
-                navigator.clipboard.writeText(url).then(() => {
-                    haptic('light');
-                    showAlert('Ссылка скопирована!');
-                }).catch(() => showAlert(url));
-            } else {
-                showAlert(url);
-            }
-        }
-
         async function handleJoinByCode() {
             const code = (document.getElementById('join-code-input').value || '').trim().toUpperCase();
             if (!code) {
-                showAlert('Введи код комнаты.');
+                showAlert('Введите код комнаты.');
                 return;
             }
             await joinPvpRoom(code);
@@ -817,7 +933,6 @@
                 return false;
             }
 
-            document.getElementById('coop-room-code').innerText = code;
             startPvpPolling();
             return true;
         }
@@ -840,13 +955,17 @@
             const room = await fbGet(`rooms/${pvp.roomCode}`);
             if (!room) return;
 
-            if (room.status === 'waiting') return;
+            if (room.status === 'waiting') {
+                renderRoomLobby(room);
+                return;
+            }
 
             if (room.status === 'playing' && document.getElementById('game-container').style.display !== 'flex') {
                 resetGame();
                 document.getElementById('main-menu').style.display = 'none';
                 document.getElementById('play-screen').style.display = 'none';
                 document.getElementById('coop-screen').style.display = 'none';
+                document.getElementById('coop-room-screen').style.display = 'none';
                 document.getElementById('dialogue-screen').style.display = 'none';
                 document.getElementById('game-container').style.display = 'flex';
                 syncBackButton();
@@ -946,11 +1065,8 @@
         });
 
         function updateGlobalDisplays(shouldSaveCloud = true) {
-            document.getElementById('global-rubles-display').innerText = globalRubles;
-            document.getElementById('global-tickets-display').innerText = globalTickets;
-            document.getElementById('casino-rubles').innerText = globalRubles;
-            document.getElementById('casino-tickets').innerText = globalTickets;
             syncLocalAccountCache();
+            updateTopHud();
             if (shouldSaveCloud) saveAccountData();
         }
 
