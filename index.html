@@ -102,6 +102,15 @@
             align-items: center;
             gap: 10px;
             font-size: 9px;
+            line-height: 1;
+        }
+
+        .hud-rubles,
+        .hud-tickets {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            white-space: nowrap;
         }
 
         .hud-rubles {
@@ -110,6 +119,18 @@
 
         .hud-tickets {
             color: var(--event);
+        }
+
+        .hud-ticket-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 14px;
+            height: 14px;
+            font-size: 11px;
+            line-height: 1;
+            flex-shrink: 0;
+            transform: translateY(-1px);
         }
 
         .overlay-screen {
@@ -244,7 +265,7 @@
             <div class="hud-nick" id="hud-nick">Игрок</div>
             <div class="hud-balances">
                 <span class="hud-rubles"><span id="hud-rubles">0</span> Р</span>
-                <span class="hud-tickets"><span id="hud-tickets">0</span> 🎟</span>
+                <span class="hud-tickets"><span id="hud-tickets">0</span><span class="hud-ticket-badge">🎟</span></span>
             </div>
         </div>
     </div>
@@ -255,6 +276,7 @@
         <button class="btn diff-btn" onclick="openPlayMenu()">ИГРАТЬ</button>
         <button class="btn diff-btn" onclick="openProfile()">ПРОФИЛЬ</button>
         <button class="btn diff-btn" onclick="openCasino()">КАЗИНО (АВТОМАТ)</button>
+        <button class="btn diff-btn" onclick="openShop()">МАГАЗИН</button>
         <button class="btn diff-btn" style="border-color: #444; background: #111; color: #ccc;" onclick="openMiscMenu()">РАЗНОЕ</button>
     </div>
 
@@ -310,9 +332,12 @@
         <button class="btn diff-btn back-btn" onclick="backToPlay('coop-screen')">НАЗАД</button>
     </div>
 
-    <!-- Экран созданной комнаты -->
+    <!-- Экран комнаты (Вариант 1: старт по кнопке хоста) -->
     <div class="overlay-screen" id="coop-room-screen" style="display: none;">
         <h1>КОМНАТА</h1>
+        <div id="room-lobby-status" style="font-size: 9px; color: #888; text-align: center; margin-bottom: 4px;">
+            СТАТУС: ОЖИДАНИЕ ИГРОКА 2
+        </div>
         <div class="global-stats">
             <div class="stat-row">
                 <span class="label">КОД:</span>
@@ -320,6 +345,7 @@
             </div>
         </div>
         <button class="btn diff-btn" onclick="shareCoopInvite()">ПРИГЛАСИТЬ</button>
+        <button class="btn diff-btn" id="start-coop-game-btn" style="display: none; background: #2e8f2e;" onclick="hostStartCoopGame()">НАЧАТЬ ИГРУ</button>
 
         <div class="global-stats" id="room-players-box" style="margin-top: 6px;">
             <div class="stat-row">
@@ -333,6 +359,18 @@
         </div>
 
         <button class="btn diff-btn back-btn" onclick="leaveCoopRoomScreen()">НАЗАД</button>
+    </div>
+
+    <!-- Магазин за билеты -->
+    <div class="overlay-screen" id="shop-screen" style="display: none;">
+        <h1>МАГАЗИН</h1>
+        <div id="shop-status-msg" style="font-size: 9px; color: var(--event); text-align: center; min-height: 14px; margin-bottom: 4px;">
+            ПОКУПКИ ЗА БИЛЕТЫ
+        </div>
+        <button class="btn diff-btn" onclick="buyStartCoinsItem()">+25 МОНЕТ В ИГРЕ (10 🎟)</button>
+        <button class="btn diff-btn" id="shop-gold-btn" onclick="applyGoldThemeItem()">ЗОЛОТАЯ ТЕМА (15 🎟)</button>
+        <button class="btn diff-btn" onclick="buyRublesPackItem()">+50 РУБЛЕЙ (20 🎟)</button>
+        <button class="btn diff-btn back-btn" onclick="closeToMenu('shop-screen')">НАЗАД</button>
     </div>
 
     <!-- Сохранение -->
@@ -445,6 +483,8 @@
         const FIREBASE_DB_URL = 'https://mygametg-151-default-rtdb.firebaseio.com';
         const BOT_USERNAME = 'KostyGame_bot';
         const APP_SHORT_NAME = 'KostyGame';
+        const ROOM_MAX_AGE_MS = 2 * 60 * 60 * 1000;
+        const CLOSED_ROOM_TTL_MS = 15 * 60 * 1000;
 
         let globalRubles = parseInt(localStorage.getItem('total_rubles')) || 0;
         let globalTickets = parseInt(localStorage.getItem('total_tickets')) || 0;
@@ -455,6 +495,12 @@
             username: 'нет',
             nick: 'Игрок',
             isTelegram: false
+        };
+
+        const shopState = {
+            ownedItems: [],
+            activeTheme: 'normal',
+            nextGameBonusCoins: 0
         };
 
         const pvp = {
@@ -504,6 +550,8 @@
                         closeToMenu('misc-screen');
                     } else if (document.getElementById('profile-screen').style.display === 'flex') {
                         closeToMenu('profile-screen');
+                    } else if (document.getElementById('shop-screen').style.display === 'flex') {
+                        closeToMenu('shop-screen');
                     } else if (document.getElementById('casino-screen').style.display === 'flex') {
                         closeToMenu('casino-screen');
                     }
@@ -515,7 +563,8 @@
             const subScreens = [
                 'game-container', 'play-screen', 'misc-screen',
                 'profile-screen', 'coop-screen', 'coop-room-screen',
-                'save-screen', 'casino-screen', 'talk-screen', 'library-screen'
+                'shop-screen', 'save-screen', 'casino-screen',
+                'talk-screen', 'library-screen'
             ];
             const isSubScreenOpen = subScreens.some(id => document.getElementById(id).style.display === 'flex');
             const isMainMenuOpen = document.getElementById('main-menu').style.display === 'flex';
@@ -539,6 +588,14 @@
         function openMiscMenu() {
             document.getElementById('main-menu').style.display = 'none';
             document.getElementById('misc-screen').style.display = 'flex';
+            syncBackButton();
+        }
+
+        function openShop() {
+            initAudio();
+            document.getElementById('main-menu').style.display = 'none';
+            document.getElementById('shop-screen').style.display = 'flex';
+            updateShopUI();
             syncBackButton();
         }
 
@@ -670,7 +727,7 @@
             localStorage.setItem('intro_read', String(flag));
         }
 
-        // --- Firebase Account Persistence by Telegram ID ---
+        // --- Firebase Account & Rooms ---
         async function fbGet(path) {
             const res = await fetch(`${FIREBASE_DB_URL}/${path}.json`);
             return res.ok ? res.json() : null;
@@ -690,6 +747,28 @@
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(data)
             });
+        }
+
+        async function fbDelete(path) {
+            await fetch(`${FIREBASE_DB_URL}/${path}.json`, { method: 'DELETE' });
+        }
+
+        async function cleanupOldRooms() {
+            try {
+                const rooms = await fbGet('rooms');
+                if (!rooms || typeof rooms !== 'object') return;
+                const now = Date.now();
+                for (const [code, room] of Object.entries(rooms)) {
+                    if (!room || typeof room !== 'object') continue;
+                    const lastUpdate = Number(room.updatedAt) || 0;
+                    const age = now - lastUpdate;
+                    const isExpired = lastUpdate === 0 || age > ROOM_MAX_AGE_MS;
+                    const isClosedExpired = room.status === 'closed' && age > CLOSED_ROOM_TTL_MS;
+                    if (isExpired || isClosedExpired) {
+                        await fbDelete(`rooms/${code}`);
+                    }
+                }
+            } catch (_) {}
         }
 
         function setSyncBadge(text, color = '#32cd32') {
@@ -723,6 +802,10 @@
                         localStorage.setItem(`player_nick_${uid}`, playerProfile.nick);
                         localStorage.setItem('player_nick', playerProfile.nick);
                     }
+                    if (Array.isArray(remote.ownedItems)) shopState.ownedItems = remote.ownedItems;
+                    if (typeof remote.activeTheme === 'string') shopState.activeTheme = remote.activeTheme;
+                    if (typeof remote.nextGameBonusCoins === 'number') shopState.nextGameBonusCoins = remote.nextGameBonusCoins;
+
                     accountLoaded = true;
                     setSyncBadge('СИНХРОНИЗИРОВАНО', '#32cd32');
                 } else {
@@ -737,6 +820,7 @@
             syncLocalAccountCache();
             updateGlobalDisplays(false);
             updateProfileUI();
+            updateShopUI();
         }
 
         function syncLocalAccountCache() {
@@ -761,6 +845,9 @@
                 tickets: globalTickets,
                 wins: getLocalWins(),
                 introRead: getLocalIntroRead(),
+                ownedItems: shopState.ownedItems,
+                activeTheme: shopState.activeTheme,
+                nextGameBonusCoins: shopState.nextGameBonusCoins,
                 updatedAt: Date.now()
             };
 
@@ -770,6 +857,77 @@
             } catch (_) {
                 setSyncBadge('ОШИБКА СЕТИ', '#d14141');
             }
+        }
+
+        async function saveShopData() {
+            await saveAccountData();
+            updateShopUI();
+        }
+
+        function updateShopUI() {
+            const statusEl = document.getElementById('shop-status-msg');
+            const goldBtn = document.getElementById('shop-gold-btn');
+            if (goldBtn) {
+                const hasGold = shopState.ownedItems.includes('theme_gold');
+                if (hasGold && shopState.activeTheme === 'gold') {
+                    goldBtn.innerText = 'ЗОЛОТАЯ ТЕМА (ВКЛЮЧЕНА)';
+                } else if (hasGold) {
+                    goldBtn.innerText = 'ЗОЛОТАЯ ТЕМА (ВКЛЮЧИТЬ)';
+                } else {
+                    goldBtn.innerText = 'ЗОЛОТАЯ ТЕМА (15 🎟)';
+                }
+            }
+            if (statusEl && shopState.nextGameBonusCoins > 0) {
+                statusEl.innerText = `БОНУС К СЛЕД. ИГРЕ: +${shopState.nextGameBonusCoins} МОНЕТ`;
+            } else if (statusEl) {
+                statusEl.innerText = 'ПОКУПКИ ЗА БИЛЕТЫ';
+            }
+        }
+
+        async function buyWithTickets(itemId, costTickets, onSuccess, statusNote) {
+            if (globalTickets < costTickets) {
+                haptic('warning');
+                const statusEl = document.getElementById('shop-status-msg');
+                if (statusEl) statusEl.innerText = 'НЕДОСТАТОЧНО БИЛЕТОВ!';
+                return;
+            }
+            globalTickets -= costTickets;
+            if (!shopState.ownedItems.includes(itemId)) {
+                shopState.ownedItems.push(itemId);
+            }
+            onSuccess();
+            playSound('buy');
+            haptic('success');
+            updateGlobalDisplays(true);
+            await saveShopData();
+            const statusEl = document.getElementById('shop-status-msg');
+            if (statusEl && statusNote) statusEl.innerText = statusNote;
+        }
+
+        function buyStartCoinsItem() {
+            buyWithTickets('start_coins_25', 10, () => {
+                shopState.nextGameBonusCoins += 25;
+            }, 'КУПЛЕНО: +25 МОНЕТ В СЛЕД. ИГРЕ');
+        }
+
+        function applyGoldThemeItem() {
+            if (shopState.ownedItems.includes('theme_gold')) {
+                shopState.activeTheme = shopState.activeTheme === 'gold' ? 'normal' : 'gold';
+                setTint(shopState.activeTheme === 'gold' ? 'gold' : 'normal');
+                playSound('buy');
+                saveShopData();
+                return;
+            }
+            buyWithTickets('theme_gold', 15, () => {
+                shopState.activeTheme = 'gold';
+                setTint('gold');
+            }, 'ЗОЛОТАЯ ТЕМА АКТИВИРОВАНА!');
+        }
+
+        function buyRublesPackItem() {
+            buyWithTickets('rubles_50', 20, () => {
+                globalRubles += 50;
+            }, 'КУПЛЕНО: +50 РУБЛЕЙ!');
         }
 
         async function forceSyncNow() {
@@ -801,9 +959,10 @@
             syncBackButton();
         }
 
-        // --- Coop PvP ---
+        // --- Coop PvP (Вариант 1: старт по кнопке хоста) ---
         function openCoopMenu() {
             initAudio();
+            cleanupOldRooms();
             document.getElementById('main-menu').style.display = 'none';
             document.getElementById('play-screen').style.display = 'none';
             document.getElementById('coop-screen').style.display = 'flex';
@@ -814,6 +973,10 @@
             const codeEl = document.getElementById('room-code-display');
             const hostEl = document.getElementById('room-host-nick');
             const guestEl = document.getElementById('room-guest-nick');
+            const statusEl = document.getElementById('room-lobby-status');
+            const startBtn = document.getElementById('start-coop-game-btn');
+
+            const hasGuest = Boolean(room && room.guest && room.guest.nick);
 
             if (codeEl) codeEl.innerText = pvp.roomCode || '----';
             if (hostEl) {
@@ -821,13 +984,31 @@
                 hostEl.style.color = 'var(--bone)';
             }
             if (guestEl) {
-                if (room && room.guest && room.guest.nick) {
+                if (hasGuest) {
                     guestEl.innerText = room.guest.nick;
                     guestEl.style.color = 'var(--event)';
                 } else {
                     guestEl.innerText = 'ОЖИДАНИЕ...';
                     guestEl.style.color = '#888';
                 }
+            }
+
+            if (statusEl) {
+                if (!hasGuest) {
+                    statusEl.innerText = 'СТАТУС: ОЖИДАНИЕ ИГРОКА 2';
+                    statusEl.style.color = '#888';
+                } else if (pvp.role === 'host') {
+                    statusEl.innerText = 'СТАТУС: ИГРОК ПОДКЛЮЧЁН';
+                    statusEl.style.color = '#32cd32';
+                } else {
+                    statusEl.innerText = 'СТАТУС: ЖДЁМ СТАРТА ОТ ХОСТА...';
+                    statusEl.style.color = 'var(--event)';
+                }
+            }
+
+            if (startBtn) {
+                const showStart = pvp.role === 'host' && hasGuest && room.status === 'waiting';
+                startBtn.style.display = showStart ? 'block' : 'none';
             }
         }
 
@@ -866,11 +1047,37 @@
             startPvpPolling();
         }
 
-        function leaveCoopRoomScreen() {
+        async function hostStartCoopGame() {
+            if (!pvp.active || !pvp.roomCode || pvp.role !== 'host') return;
+            await fbPatch(`rooms/${pvp.roomCode}`, {
+                status: 'playing',
+                updatedAt: Date.now()
+            });
+            haptic('success');
+            await syncPvpState();
+        }
+
+        async function leaveCoopRoomScreen() {
+            const code = pvp.roomCode;
+            const role = pvp.role;
             stopPvpPolling();
             pvp.active = false;
             pvp.roomCode = null;
             pvp.role = null;
+
+            if (code) {
+                try {
+                    if (role === 'host') {
+                        await fbPatch(`rooms/${code}`, { status: 'closed', updatedAt: Date.now() });
+                    } else if (role === 'guest') {
+                        const room = await fbGet(`rooms/${code}`);
+                        if (room && room.status === 'waiting') {
+                            await fbPatch(`rooms/${code}`, { guest: null, updatedAt: Date.now() });
+                        }
+                    }
+                } catch (_) {}
+            }
+
             document.getElementById('coop-room-screen').style.display = 'none';
             document.getElementById('coop-screen').style.display = 'flex';
             syncBackButton();
@@ -903,8 +1110,8 @@
         async function joinPvpRoom(code) {
             initAudio();
             const room = await fbGet(`rooms/${code}`);
-            if (!room) {
-                showAlert(`Комната ${code} не найдена.`);
+            if (!room || room.status === 'closed') {
+                showAlert(`Комната ${code} не найдена или закрыта.`);
                 return false;
             }
 
@@ -913,12 +1120,15 @@
             pvp.roomCode = code;
             pvp.gameOverShown = false;
 
+            let updatedRoom = room;
+
             if (room.host && room.host.id === myId) {
                 pvp.role = 'host';
             } else if (!room.guest || room.guest.id === myId) {
                 pvp.role = 'guest';
+                const nextStatus = room.status === 'playing' ? 'playing' : 'waiting';
                 await fbPatch(`rooms/${code}`, {
-                    status: 'playing',
+                    status: nextStatus,
                     updatedAt: Date.now(),
                     guest: {
                         id: myId,
@@ -927,12 +1137,32 @@
                         coins: 0
                     }
                 });
+                updatedRoom = await fbGet(`rooms/${code}`) || {
+                    ...room,
+                    status: nextStatus,
+                    guest: { id: myId, nick: playerProfile.nick, board: [[], [], []], coins: 0 }
+                };
             } else {
                 showAlert('В этой комнате уже играют двое.');
                 pvp.active = false;
                 return false;
             }
 
+            document.getElementById('main-menu').style.display = 'none';
+            document.getElementById('play-screen').style.display = 'none';
+            document.getElementById('coop-screen').style.display = 'none';
+            document.getElementById('dialogue-screen').style.display = 'none';
+
+            if (updatedRoom.status === 'playing') {
+                document.getElementById('coop-room-screen').style.display = 'none';
+                document.getElementById('game-container').style.display = 'flex';
+            } else {
+                document.getElementById('game-container').style.display = 'none';
+                document.getElementById('coop-room-screen').style.display = 'flex';
+                renderRoomLobby(updatedRoom);
+            }
+
+            syncBackButton();
             startPvpPolling();
             return true;
         }
@@ -954,6 +1184,19 @@
             if (!pvp.active || !pvp.roomCode) return;
             const room = await fbGet(`rooms/${pvp.roomCode}`);
             if (!room) return;
+
+            if (room.status === 'closed') {
+                stopPvpPolling();
+                pvp.active = false;
+                pvp.roomCode = null;
+                pvp.role = null;
+                document.getElementById('coop-room-screen').style.display = 'none';
+                document.getElementById('game-container').style.display = 'none';
+                document.getElementById('coop-screen').style.display = 'flex';
+                syncBackButton();
+                showAlert('Хост закрыл комнату.');
+                return;
+            }
 
             if (room.status === 'waiting') {
                 renderRoomLobby(room);
@@ -1136,6 +1379,9 @@
                 globalTickets = 0;
                 setLocalWins(0);
                 setLocalIntroRead(false);
+                shopState.ownedItems = [];
+                shopState.activeTheme = 'normal';
+                shopState.nextGameBonusCoins = 0;
                 localStorage.removeItem(`player_nick_${playerProfile.id}`);
                 localStorage.removeItem('player_nick');
                 syncLocalAccountCache();
@@ -1342,7 +1588,7 @@
         function resetGame() {
             state.player = [[], [], []]; state.ai = [[], [], []]; state.turn = 'player'; state.currentDie = null; state.isRolling = false; state.turnCount = 0; state.playerCoins = 0; state.aiCoins = 0; state.activeBooster = null; state.activeEvent = null; state.eventTurnsLeft = 0;
             Array.from(document.querySelectorAll('.column')).forEach(c => c.innerHTML = ''); 
-            setTint('normal'); updateEventUI(); updateUI();
+            setTint(shopState.activeTheme === 'gold' ? 'gold' : 'normal'); updateEventUI(); updateUI();
             currentDieEl.className = 'die hidden'; statusText.innerHTML = 'Ваш ход!<br>Бросайте.'; rollBtn.disabled = false;
         }
 
@@ -1376,7 +1622,7 @@
                     case 'confusion': setTint('purple'); eventBanner.innerText = `ОНА ВАС ЗАПУТАЛА! [Ходов: ${turns}]`; break;
                 }
                 eventBanner.style.color = 'var(--event)'; eventBanner.style.textShadow = `2px 2px 0px #000, 0 0 10px var(--event)`;
-            } else { setTint('normal'); eventBanner.innerText = ''; eventBanner.style.textShadow = 'none'; }
+            } else { setTint(shopState.activeTheme === 'gold' ? 'gold' : 'normal'); eventBanner.innerText = ''; eventBanner.style.textShadow = 'none'; }
         }
 
         function showTempBanner(text, color, themeClass, duration) {
@@ -1399,7 +1645,18 @@
         function triggerJoy() { setGlobalEvent('joy', 3); } function triggerGreed() { if (state.playerCoins <= 0) { triggerSadness(); return; } setGlobalEvent('greed', 3); }
         function triggerSadness() { setGlobalEvent('sadness', 3); } function triggerConfusion() { setGlobalEvent('confusion', 1); }
 
-        function initGame(diff) { resetGame(); state.difficulty = diff; if (diff === 'expert') { state.aiCoins = 50; } updateBoostersUI(); updateUI(); }
+        function initGame(diff) {
+            resetGame();
+            state.difficulty = diff;
+            if (diff === 'expert') { state.aiCoins = 50; }
+            if (shopState.nextGameBonusCoins > 0) {
+                state.playerCoins += shopState.nextGameBonusCoins;
+                shopState.nextGameBonusCoins = 0;
+                saveShopData();
+            }
+            updateBoostersUI();
+            updateUI();
+        }
 
         function calculateColumnScore(columnArray) {
             let counts = {}; columnArray.forEach(die => counts[die.v] = (counts[die.v] || 0) + 1); let score = 0;
