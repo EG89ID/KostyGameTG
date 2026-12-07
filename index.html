@@ -180,6 +180,10 @@
                 <span class="value" id="menu-nick-display" style="color: var(--bone); font-size: 11px;">@player</span>
             </div>
             <div class="stat-row">
+                <span class="label">TG ID:</span>
+                <span class="value" id="menu-tg-id" style="color: #888; font-size: 9px;">LOCAL</span>
+            </div>
+            <div class="stat-row">
                 <span class="label">РУБЛИ:</span>
                 <span class="value"><span id="global-rubles-display">0</span> Р</span>
             </div>
@@ -209,12 +213,16 @@
                 <span class="value" id="prof-nick-display" style="color: var(--event); font-size: 11px;">@player</span>
             </div>
             <div class="stat-row">
-                <span class="label">ID:</span>
+                <span class="label">TG ID:</span>
                 <span class="value" id="prof-id" style="color: #888; font-size: 9px;">LOCAL</span>
             </div>
             <div class="stat-row">
                 <span class="label">ПОБЕД:</span>
                 <span class="value" id="prof-wins" style="color: var(--bone); font-size: 11px;">0</span>
+            </div>
+            <div class="stat-row">
+                <span class="label">ОБЛАКО:</span>
+                <span class="value" id="prof-sync-status" style="color: #32cd32; font-size: 9px;">ОК</span>
             </div>
         </div>
         <input id="nick-input" class="nick-input" type="text" maxlength="16" placeholder="НОВЫЙ НИК...">
@@ -244,8 +252,9 @@
     <div class="overlay-screen" id="save-screen" style="display: none;">
         <h1>СОХРАНЕНИЕ</h1>
         <div style="font-size: 10px; color: #888; text-align: center; margin-bottom: 20px; width: 240px; line-height: 1.5;">
-            Вы можете скачать прогресс в файл или загрузить его.
+            Прогресс привязан к вашему Telegram ID. Также можно скачать резервную копию.
         </div>
+        <button class="btn diff-btn" onclick="forceSyncNow()">СИНХРОНИЗИРОВАТЬ</button>
         <button class="btn diff-btn" onclick="downloadSave()">ЭКСПОРТ (СКАЧАТЬ)</button>
         <button class="btn diff-btn" onclick="document.getElementById('file-upload').click()">ИМПОРТ (ЗАГРУЗИТЬ)</button>
         <input type="file" id="file-upload" style="display:none" accept=".json" onchange="uploadSave(event)">
@@ -357,11 +366,13 @@
 
         let globalRubles = parseInt(localStorage.getItem('total_rubles')) || 0;
         let globalTickets = parseInt(localStorage.getItem('total_tickets')) || 0;
+        let accountLoaded = false;
 
         let playerProfile = {
             id: 'LOCAL',
             tgName: 'Игрок',
-            nick: '@player'
+            nick: '@player',
+            isTelegram: false
         };
 
         const pvp = {
@@ -455,48 +466,52 @@
 
         function initPlayerProfile() {
             const u = tg && tg.initDataUnsafe ? tg.initDataUnsafe.user : null;
+            playerProfile.isTelegram = Boolean(u && u.id);
             playerProfile.id = u && u.id ? String(u.id) : getMyPlayerId();
             playerProfile.tgName = u ? ([u.first_name, u.last_name].filter(Boolean).join(' ') || 'Игрок') : 'Игрок';
             const fallbackNick = u && u.username
                 ? `@${u.username}`
                 : `@${playerProfile.tgName.toLowerCase().replace(/[^a-zа-я0-9_]/gi, '').slice(0, 12) || 'player'}`;
-            const savedNick = localStorage.getItem('player_nick');
+            const savedNick = localStorage.getItem(`player_nick_${playerProfile.id}`) || localStorage.getItem('player_nick');
             playerProfile.nick = savedNick && savedNick.trim() ? savedNick.trim() : fallbackNick;
             updateProfileUI();
         }
 
         function updateProfileUI() {
+            const idLabel = playerProfile.isTelegram ? playerProfile.id : `${playerProfile.id} (LOCAL)`;
             document.getElementById('menu-nick-display').innerText = playerProfile.nick;
+            document.getElementById('menu-tg-id').innerText = idLabel;
             document.getElementById('prof-tg-name').innerText = playerProfile.tgName;
             document.getElementById('prof-nick-display').innerText = playerProfile.nick;
-            document.getElementById('prof-id').innerText = playerProfile.id;
-            document.getElementById('prof-wins').innerText = localStorage.getItem('games_won') || 0;
+            document.getElementById('prof-id').innerText = idLabel;
+            document.getElementById('prof-wins').innerText = getLocalWins();
             const input = document.getElementById('nick-input');
             if (input && !input.value) input.value = playerProfile.nick.replace(/^@/, '');
         }
 
-        function saveCustomNick() {
-            const input = document.getElementById('nick-input');
-            const clean = (input.value || '').trim().replace(/^@+/, '').slice(0, 16);
-            if (!clean) {
-                showAlert('Введите ник.');
-                return;
-            }
-            playerProfile.nick = `@${clean}`;
-            localStorage.setItem('player_nick', playerProfile.nick);
-            updateProfileUI();
-            haptic('success');
-            showAlert(`Ник сохранён: ${playerProfile.nick}`);
+        function getAccountStoragePrefix() {
+            return `acc_${playerProfile.id}_`;
         }
 
-        function openProfile() {
-            document.getElementById('main-menu').style.display = 'none';
-            document.getElementById('profile-screen').style.display = 'flex';
-            updateProfileUI();
-            syncBackButton();
+        function getLocalWins() {
+            return parseInt(localStorage.getItem(getAccountStoragePrefix() + 'games_won') || localStorage.getItem('games_won')) || 0;
         }
 
-        // --- Firebase & Coop PvP ---
+        function setLocalWins(val) {
+            localStorage.setItem(getAccountStoragePrefix() + 'games_won', String(val));
+            localStorage.setItem('games_won', String(val));
+        }
+
+        function getLocalIntroRead() {
+            return localStorage.getItem(getAccountStoragePrefix() + 'intro_read') === 'true' || localStorage.getItem('intro_read') === 'true';
+        }
+
+        function setLocalIntroRead(flag) {
+            localStorage.setItem(getAccountStoragePrefix() + 'intro_read', String(flag));
+            localStorage.setItem('intro_read', String(flag));
+        }
+
+        // --- Firebase Account Persistence by Telegram ID ---
         async function fbGet(path) {
             const res = await fetch(`${FIREBASE_DB_URL}/${path}.json`);
             return res.ok ? res.json() : null;
@@ -518,6 +533,116 @@
             });
         }
 
+        function setSyncBadge(text, color = '#32cd32') {
+            const el = document.getElementById('prof-sync-status');
+            if (el) {
+                el.innerText = text;
+                el.style.color = color;
+            }
+        }
+
+        async function loadAccountData() {
+            const uid = playerProfile.id;
+            if (!uid) return;
+
+            const prefix = getAccountStoragePrefix();
+            const cachedRubles = parseInt(localStorage.getItem(prefix + 'total_rubles'));
+            const cachedTickets = parseInt(localStorage.getItem(prefix + 'total_tickets'));
+            if (!isNaN(cachedRubles)) globalRubles = cachedRubles;
+            if (!isNaN(cachedTickets)) globalTickets = cachedTickets;
+
+            try {
+                setSyncBadge('ЗАГРУЗКА...', '#ffd700');
+                const remote = await fbGet(`users/${uid}`);
+                if (remote && typeof remote === 'object') {
+                    if (typeof remote.rubles === 'number') globalRubles = remote.rubles;
+                    if (typeof remote.tickets === 'number') globalTickets = remote.tickets;
+                    if (typeof remote.wins === 'number') setLocalWins(remote.wins);
+                    if (typeof remote.introRead === 'boolean') setLocalIntroRead(remote.introRead);
+                    if (typeof remote.nick === 'string' && remote.nick.trim()) {
+                        playerProfile.nick = remote.nick.trim();
+                        localStorage.setItem(`player_nick_${uid}`, playerProfile.nick);
+                        localStorage.setItem('player_nick', playerProfile.nick);
+                    }
+                    accountLoaded = true;
+                    setSyncBadge('СИНХРОНИЗИРОВАНО', '#32cd32');
+                } else {
+                    accountLoaded = true;
+                    await saveAccountData();
+                }
+            } catch (_) {
+                accountLoaded = true;
+                setSyncBadge('ОФФЛАЙН', '#c58633');
+            }
+
+            syncLocalAccountCache();
+            updateGlobalDisplays(false);
+            updateProfileUI();
+        }
+
+        function syncLocalAccountCache() {
+            const prefix = getAccountStoragePrefix();
+            localStorage.setItem(prefix + 'total_rubles', String(globalRubles));
+            localStorage.setItem(prefix + 'total_tickets', String(globalTickets));
+            localStorage.setItem('total_rubles', String(globalRubles));
+            localStorage.setItem('total_tickets', String(globalTickets));
+        }
+
+        async function saveAccountData() {
+            syncLocalAccountCache();
+            const uid = playerProfile.id;
+            if (!uid || !accountLoaded) return;
+
+            const payload = {
+                id: uid,
+                isTelegram: playerProfile.isTelegram,
+                tgName: playerProfile.tgName,
+                nick: playerProfile.nick,
+                rubles: globalRubles,
+                tickets: globalTickets,
+                wins: getLocalWins(),
+                introRead: getLocalIntroRead(),
+                updatedAt: Date.now()
+            };
+
+            try {
+                await fbPatch(`users/${uid}`, payload);
+                setSyncBadge('СОХРАНЕНО', '#32cd32');
+            } catch (_) {
+                setSyncBadge('ОШИБКА СЕТИ', '#d14141');
+            }
+        }
+
+        async function forceSyncNow() {
+            await saveAccountData();
+            haptic('success');
+            showAlert(`Аккаунт ${playerProfile.id} синхронизирован!`);
+        }
+
+        async function saveCustomNick() {
+            const input = document.getElementById('nick-input');
+            const clean = (input.value || '').trim().replace(/^@+/, '').slice(0, 16);
+            if (!clean) {
+                showAlert('Введите ник.');
+                return;
+            }
+            playerProfile.nick = `@${clean}`;
+            localStorage.setItem(`player_nick_${playerProfile.id}`, playerProfile.nick);
+            localStorage.setItem('player_nick', playerProfile.nick);
+            updateProfileUI();
+            await saveAccountData();
+            haptic('success');
+            showAlert(`Ник сохранён: ${playerProfile.nick}`);
+        }
+
+        function openProfile() {
+            document.getElementById('main-menu').style.display = 'none';
+            document.getElementById('profile-screen').style.display = 'flex';
+            updateProfileUI();
+            syncBackButton();
+        }
+
+        // --- Coop PvP ---
         function openCoopMenu() {
             initAudio();
             document.getElementById('main-menu').style.display = 'none';
@@ -732,23 +857,11 @@
             });
         }
 
-        async function checkStartParam() {
-            const param = (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param)
-                ? tg.initDataUnsafe.start_param
-                : new URLSearchParams(window.location.search).get('tgWebAppStartParam');
-            if (param && param.startsWith('pvp_')) {
-                const code = param.replace('pvp_', '').trim().toUpperCase();
-                if (code) {
-                    await joinPvpRoom(code);
-                }
-            }
-        }
-
         // --- App Lifecycle & Saves ---
         document.addEventListener('DOMContentLoaded', async () => {
             initTelegramApp();
             initPlayerProfile();
-            updateGlobalDisplays();
+            await loadAccountData();
 
             const param = (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param)
                 ? tg.initDataUnsafe.start_param
@@ -762,7 +875,7 @@
                 }
             }
 
-            if (localStorage.getItem('intro_read') !== 'true') {
+            if (!getLocalIntroRead()) {
                 startCampaign();
             } else {
                 document.getElementById('main-menu').style.display = 'flex';
@@ -770,13 +883,13 @@
             syncBackButton();
         });
 
-        function updateGlobalDisplays() {
+        function updateGlobalDisplays(shouldSaveCloud = true) {
             document.getElementById('global-rubles-display').innerText = globalRubles;
             document.getElementById('global-tickets-display').innerText = globalTickets;
             document.getElementById('casino-rubles').innerText = globalRubles;
             document.getElementById('casino-tickets').innerText = globalTickets;
-            localStorage.setItem('total_rubles', globalRubles);
-            localStorage.setItem('total_tickets', globalTickets);
+            syncLocalAccountCache();
+            if (shouldSaveCloud) saveAccountData();
         }
 
         function triggerScreenShake() {
@@ -795,16 +908,17 @@
 
         function downloadSave() {
             const saveData = {
-                total_rubles: localStorage.getItem('total_rubles') || 0,
-                total_tickets: localStorage.getItem('total_tickets') || 0,
-                intro_read: localStorage.getItem('intro_read') || 'false',
-                games_won: localStorage.getItem('games_won') || 0,
-                player_nick: localStorage.getItem('player_nick') || playerProfile.nick
+                tg_id: playerProfile.id,
+                total_rubles: globalRubles,
+                total_tickets: globalTickets,
+                intro_read: String(getLocalIntroRead()),
+                games_won: getLocalWins(),
+                player_nick: playerProfile.nick
             };
             const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(saveData));
             const dlAnchorElem = document.createElement('a');
             dlAnchorElem.setAttribute("href", dataStr);
-            dlAnchorElem.setAttribute("download", "bones_save.json");
+            dlAnchorElem.setAttribute("download", `bones_save_${playerProfile.id}.json`);
             dlAnchorElem.click();
         }
 
@@ -812,15 +926,22 @@
             const file = event.target.files[0];
             if (!file) return;
             const reader = new FileReader();
-            reader.onload = function(e) {
+            reader.onload = async function(e) {
                 try {
                     const saveData = JSON.parse(e.target.result);
-                    if (saveData.total_rubles !== undefined) localStorage.setItem('total_rubles', saveData.total_rubles);
-                    if (saveData.total_tickets !== undefined) localStorage.setItem('total_tickets', saveData.total_tickets);
-                    if (saveData.intro_read !== undefined) localStorage.setItem('intro_read', saveData.intro_read);
-                    if (saveData.games_won !== undefined) localStorage.setItem('games_won', saveData.games_won);
-                    if (saveData.player_nick) localStorage.setItem('player_nick', saveData.player_nick);
-                    showAlert("Сохранение успешно загружено!");
+                    if (saveData.total_rubles !== undefined) globalRubles = parseInt(saveData.total_rubles) || 0;
+                    if (saveData.total_tickets !== undefined) globalTickets = parseInt(saveData.total_tickets) || 0;
+                    if (saveData.intro_read !== undefined) setLocalIntroRead(saveData.intro_read === 'true' || saveData.intro_read === true);
+                    if (saveData.games_won !== undefined) setLocalWins(parseInt(saveData.games_won) || 0);
+                    if (saveData.player_nick) {
+                        playerProfile.nick = saveData.player_nick;
+                        localStorage.setItem(`player_nick_${playerProfile.id}`, playerProfile.nick);
+                        localStorage.setItem('player_nick', playerProfile.nick);
+                    }
+                    updateGlobalDisplays(false);
+                    updateProfileUI();
+                    await saveAccountData();
+                    showAlert("Сохранение успешно загружено и привязано к вашему аккаунту!");
                     location.reload();
                 } catch(err) {
                     showAlert("Ошибка загрузки файла сохранения.");
@@ -831,12 +952,15 @@
         }
 
         function resetSave() {
-            showConfirm("Вы уверены, что хотите полностью удалить прогресс? Это действие нельзя отменить.", () => {
-                localStorage.removeItem('total_rubles');
-                localStorage.removeItem('total_tickets');
-                localStorage.removeItem('intro_read');
-                localStorage.removeItem('games_won');
+            showConfirm("Вы уверены, что хотите полностью удалить прогресс аккаунта? Это действие нельзя отменить.", async () => {
+                globalRubles = 0;
+                globalTickets = 0;
+                setLocalWins(0);
+                setLocalIntroRead(false);
+                localStorage.removeItem(`player_nick_${playerProfile.id}`);
                 localStorage.removeItem('player_nick');
+                syncLocalAccountCache();
+                await saveAccountData();
                 location.reload();
             });
         }
@@ -874,7 +998,7 @@
         function closeToMenu(screenId) {
             document.getElementById(screenId).style.display = 'none';
             document.getElementById('main-menu').style.display = 'flex';
-            updateGlobalDisplays();
+            updateGlobalDisplays(false);
             updateProfileUI();
             syncBackButton();
         }
@@ -908,7 +1032,7 @@
             document.getElementById('game-container').style.display = 'none';
             document.getElementById('main-menu').style.display = 'flex';
             resetGame();
-            updateGlobalDisplays();
+            updateGlobalDisplays(false);
             updateProfileUI();
             syncBackButton();
         }
@@ -920,7 +1044,7 @@
             document.getElementById('casino-screen').style.display = 'flex';
             document.getElementById('casino-msg').innerText = 'БРОСАЙ КУБИКИ!';
             document.getElementById('casino-msg').style.color = 'var(--event)';
-            updateGlobalDisplays();
+            updateGlobalDisplays(false);
             syncBackButton();
         }
 
@@ -932,7 +1056,7 @@
                 haptic('warning');
                 return;
             }
-            isSpinningCasino = true; globalRubles -= 10; updateGlobalDisplays();
+            isSpinningCasino = true; globalRubles -= 10; updateGlobalDisplays(true);
             haptic('medium');
             document.getElementById('casino-msg').innerText = "КРУТИМ..."; document.getElementById('casino-msg').style.color = '#888';
             
@@ -964,7 +1088,7 @@
                 } else {
                     document.getElementById('casino-msg').innerHTML = "ПУСТО... ПОПРОБУЙ ЕЩЁ!"; document.getElementById('casino-msg').style.color = 'var(--red)';
                 }
-                updateGlobalDisplays(); isSpinningCasino = false;
+                updateGlobalDisplays(true); isSpinningCasino = false;
             }, 1500);
         }
 
@@ -973,9 +1097,9 @@
             stopPvpPolling();
             document.getElementById('opp-header-label').innerHTML = 'ОНА: <span class="score" id="ai-total">0</span>';
             document.getElementById('main-menu').style.display = 'none'; 
-            if (localStorage.getItem('intro_read') === 'true') {
+            if (getLocalIntroRead()) {
                 initAudio(); document.getElementById('game-container').style.display = 'flex'; 
-                let wins = parseInt(localStorage.getItem('games_won')) || 0; initGame(wins > 0 ? 'expert' : 'hard');
+                let wins = getLocalWins(); initGame(wins > 0 ? 'expert' : 'hard');
             } else {
                 dialogueLines = [
                     "...", "......", ".........", "О, неужели ко мне кто-то зашёл?", "Это о тебе говорили Сломанные символы?", 
@@ -987,7 +1111,8 @@
                 ];
                 document.getElementById('dialogue-screen').style.display = 'flex'; currentLine = 0; 
                 onDialogueComplete = () => {
-                    localStorage.setItem('intro_read', 'true');
+                    setLocalIntroRead(true);
+                    saveAccountData();
                     isTutorialGame = true;
                     document.getElementById('dialogue-screen').style.display = 'none';
                     document.getElementById('game-container').style.display = 'flex';
@@ -1363,7 +1488,8 @@
         function checkEndGame() {
             const playerFull = state.player.every(col => col.length === 3); const aiFull = state.ai.every(col => col.length === 3);
             if (playerFull || aiFull) {
-                const scores = updateUI(); globalRubles += scores.playerTotal; updateGlobalDisplays();
+                const scores = updateUI();
+                globalRubles += scores.playerTotal;
                 document.getElementById('earned-rubles').innerText = scores.playerTotal;
                 
                 const showGameOver = () => {
@@ -1373,10 +1499,11 @@
                     goScreen.style.display = 'flex';
                     if (scores.playerTotal > scores.aiTotal) { 
                         winText.innerText = 'ВЫ ПОБЕДИЛИ!'; winText.style.color = 'var(--bone)'; playSound('win'); haptic('success');
-                        localStorage.setItem('games_won', (parseInt(localStorage.getItem('games_won')) || 0) + 1);
+                        setLocalWins(getLocalWins() + 1);
                     } else if (scores.playerTotal < scores.aiTotal) { 
                         winText.innerText = 'ВЫ ПРОИГРАЛИ...'; winText.style.color = 'var(--red)'; playSound('lose'); haptic('error');
                     } else { winText.innerText = 'НИЧЬЯ!'; winText.style.color = '#888'; }
+                    updateGlobalDisplays(true);
                     updateProfileUI();
                     syncBackButton();
                 };
