@@ -45,6 +45,10 @@
                 linear-gradient(to bottom, transparent 50%, rgba(0, 0, 0, 0.06) 50%);
             background-size: 100% 100%, 100% 6px;
             pointer-events: none; z-index: 100;
+            transition: opacity 0.2s ease;
+        }
+        .scanlines.hidden-tv {
+            opacity: 0;
         }
 
         .top-hud {
@@ -60,6 +64,7 @@
             padding: 8px 10px;
             box-shadow: 3px 3px 0px #000;
             cursor: pointer;
+            transform: translate(0, 0);
             transition: opacity 0.25s ease, border-color 0.2s, background-color 0.25s, transform 0.1s;
         }
 
@@ -73,8 +78,13 @@
             border-color: #555;
         }
 
-        .top-hud:hover { border-color: var(--highlight); }
-        .top-hud:active { box-shadow: none; transform: translate(3px, 3px); }
+        @media (hover: hover) {
+            .top-hud:hover { border-color: var(--highlight); }
+        }
+        .top-hud:active {
+            box-shadow: none;
+            transform: translate(3px, 3px);
+        }
 
         .hud-avatar {
             width: 36px;
@@ -157,7 +167,7 @@
         .overlay-screen h1 { color: var(--red); font-size: 24px; margin-bottom: 5px; text-align: center; text-shadow: 3px 3px 0px #000; transition: color 0.5s; }
 
         .global-stats {
-            text-align: center; margin-bottom: 12px; background: #151515; border: 2px solid #444; padding: 12px 15px; width: 260px; box-sizing: border-box; box-shadow: 4px 4px 0px #000; display: flex; flex-direction: column; gap: 8px;
+            text-align: center; margin-bottom: 10px; background: #151515; border: 2px solid #444; padding: 10px 14px; width: 260px; box-sizing: border-box; box-shadow: 4px 4px 0px #000; display: flex; flex-direction: column; gap: 8px;
         }
 
         .global-stats .stat-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
@@ -201,9 +211,46 @@
         @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
 
         .stats-panel { display: flex; justify-content: space-between; width: 268px; gap: 10px; }
-        .stat-box { flex: 1; background: #151515; border: 2px solid #444; padding: 6px; display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 8px; color: #888; position: relative; overflow: hidden; }
+        .stat-box { flex: 1; background: #151515; border: 2px solid #444; padding: 6px; display: flex; flex-direction: column; align-items: center; gap: 5px; font-size: 8px; color: #888; position: relative; overflow: hidden; min-width: 0; }
         .stat-box span.score { font-size: 14px; color: var(--red); transition: color 0.5s; }
         .stat-box span.coins { color: #ffd700; font-size: 10px; }
+
+        .pvp-fighter-bar {
+            display: none;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            max-width: 100%;
+            margin-bottom: 1px;
+        }
+        .pvp-fighter-bar.visible { display: flex; }
+        .pvp-mini-avatar {
+            width: 18px;
+            height: 18px;
+            border: 1px solid var(--red);
+            background: #222;
+            color: var(--bone);
+            font-size: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            flex-shrink: 0;
+        }
+        .pvp-mini-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            image-rendering: pixelated;
+        }
+        .pvp-mini-nick {
+            font-size: 8px;
+            color: var(--bone);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 82px;
+        }
 
         .scores-row { display: flex; gap: 15px; padding: 0 14px; box-sizing: border-box; width: 268px; }
         .column-score { width: 70px; text-align: center; color: #888; font-size: 10px; }
@@ -254,7 +301,9 @@
         .controls { display: flex; flex-direction: column; gap: 8px; align-items: center; }
         .btn { background: var(--red); color: var(--bone); font-family: 'Press Start 2P', monospace; border: 4px solid #000; padding: 10px 20px; cursor: pointer; text-transform: uppercase; font-size: 12px; box-shadow: 3px 3px 0px #000; transition: background-color 0.5s, color 0.5s; }
         .btn:active { box-shadow: none; transform: translate(3px, 3px); }
-        .btn:hover:not(:disabled) { background: var(--highlight); }
+        @media (hover: hover) {
+            .btn:hover:not(:disabled) { background: var(--highlight); }
+        }
         .btn:disabled { background: #555; color: #888; cursor: not-allowed; box-shadow: none; border-color: #333; }
 
         .bet-split-btn {
@@ -283,7 +332,38 @@
             background: rgba(0, 0, 0, 0.25);
             border-left: 3px solid #000;
         }
-        .bet-mult-part:hover { background: rgba(0, 0, 0, 0.45); }
+        @media (hover: hover) {
+            .bet-mult-part:hover { background: rgba(0, 0, 0, 0.45); }
+        }
+
+        #casino-slots-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+            max-width: 340px;
+            margin-bottom: 18px;
+        }
+
+        .casino-slot-machine {
+            display: flex;
+            gap: 8px;
+            justify-content: center;
+            background: var(--board-bg);
+            padding: 10px 12px;
+            border: 4px solid var(--red);
+            box-shadow: 4px 4px 0px #000;
+        }
+
+        .casino-slot-machine .die {
+            width: 40px;
+            height: 40px;
+            padding: 3px;
+        }
+        .casino-slot-machine .dot {
+            width: 6px;
+            height: 6px;
+        }
 
         .floating-text {
             position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
@@ -296,13 +376,18 @@
         }
 
         .quit-btn { background: #111; color: #888; padding: 8px 12px; font-size: 8px; border-color: #444; margin-top: 5px; }
-        .quit-btn:hover { background: #333; }
+        @media (hover: hover) {
+            .quit-btn:hover { background: #333; }
+        }
 
         .nick-input {
             width: 260px; box-sizing: border-box; padding: 10px;
             font-family: 'Press Start 2P', monospace; font-size: 10px;
             background: #151515; color: var(--bone); border: 2px solid var(--red);
             outline: none;
+        }
+        .uppercase-input {
+            text-transform: uppercase;
         }
 
         @media (max-height: 700px) {
@@ -311,10 +396,10 @@
     </style>
 </head>
 <body class="theme-normal">
-    <div class="scanlines"></div>
+    <div class="scanlines" id="scanlines-overlay"></div>
 
     <!-- HUD сверху слева (клик открывает профиль; скрывается во время матча) -->
-    <div class="top-hud" id="top-hud" onclick="openProfileFromHud()" title="Открыть профиль">
+    <div class="top-hud" id="top-hud" onclick="openProfileFromHud(this)" title="Открыть профиль">
         <div class="hud-avatar" id="hud-avatar">И</div>
         <div class="hud-info">
             <div class="hud-nick" id="hud-nick">Игрок</div>
@@ -367,7 +452,8 @@
             Ивенты («Она радуется», «Она расстроилась» и др.) по умолчанию выключены.
         </div>
         <button class="btn diff-btn" id="toggle-events-btn" onclick="toggleEventsSetting()">ИВЕНТЫ В ИГРЕ: ВЫКЛ</button>
-        <button class="btn diff-btn" id="toggle-casino-series-btn" onclick="toggleCasinoSeriesMode()">КАЗИНО: РЯДЫ КУБИКОВ</button>
+        <button class="btn diff-btn" id="toggle-fast-bot-btn" onclick="toggleFastBotMode()">БЫСТРЫЙ РЕЖИМ БОТА: ВЫКЛ</button>
+        <button class="btn diff-btn" id="toggle-tv-btn" onclick="toggleTvEffect()">ЭФФЕКТ ТВ: ВКЛ</button>
         <button class="btn diff-btn back-btn" onclick="openSettingsFromExperimental()">НАЗАД</button>
     </div>
 
@@ -392,8 +478,12 @@
                 <span class="value" id="prof-sync-status" style="color: #32cd32; font-size: 9px;">ОК</span>
             </div>
         </div>
-        <input id="nick-input" class="nick-input" type="text" maxlength="16" placeholder="НОВЫЙ НИК...">
+        <input id="nick-input" class="nick-input" type="text" maxlength="16" placeholder="НОВЫЙ НИК..." onkeydown="if(event.key==='Enter') saveCustomNick()">
         <button class="btn diff-btn" onclick="saveCustomNick()">СОХРАНИТЬ НИК</button>
+
+        <input id="promo-input" class="nick-input uppercase-input" type="text" maxlength="20" placeholder="ПРОМОКОД..." onkeydown="if(event.key==='Enter') redeemPromoCode()">
+        <button class="btn diff-btn" style="background: #245796;" onclick="redeemPromoCode()">ПРИМЕНИТЬ ПРОМОКОД</button>
+
         <button class="btn diff-btn" onclick="openCustomizationMenu()">КАСТОМИЗАЦИЯ</button>
         <button class="btn diff-btn back-btn" onclick="closeToMenu('profile-screen')">НАЗАД</button>
     </div>
@@ -427,7 +517,7 @@
     <div class="overlay-screen" id="coop-screen" style="display: none;">
         <h1>КООП</h1>
         <button class="btn diff-btn" id="create-room-btn" onclick="handleCreateRoom()">СОЗДАТЬ КОМНАТУ</button>
-        <input id="join-code-input" class="nick-input" type="text" maxlength="6" placeholder="КОД КОМНАТЫ...">
+        <input id="join-code-input" class="nick-input uppercase-input" type="text" maxlength="6" placeholder="КОД КОМНАТЫ..." onkeydown="if(event.key==='Enter') handleJoinByCode()">
         <button class="btn diff-btn" onclick="handleJoinByCode()">ВОЙТИ ПО КОДУ</button>
         <button class="btn diff-btn back-btn" onclick="backToPlay('coop-screen')">НАЗАД</button>
     </div>
@@ -474,12 +564,9 @@
     <div class="overlay-screen" id="save-screen" style="display: none;">
         <h1>СОХРАНЕНИЕ</h1>
         <div style="font-size: 10px; color: #888; text-align: center; margin-bottom: 20px; width: 240px; line-height: 1.5;">
-            Прогресс привязан к вашему аккаунту. Также можно скачать резервную копию.
+            Прогресс привязан к вашему аккаунту и синхронизируется с облаком.
         </div>
         <button class="btn diff-btn" onclick="forceSyncNow()">СИНХРОНИЗИРОВАТЬ</button>
-        <button class="btn diff-btn" onclick="downloadSave()">ЭКСПОРТ (СКАЧАТЬ)</button>
-        <button class="btn diff-btn" onclick="document.getElementById('file-upload').click()">ИМПОРТ (ЗАГРУЗИТЬ)</button>
-        <input type="file" id="file-upload" style="display:none" accept=".json" onchange="uploadSave(event)">
         <button class="btn diff-btn" style="background: #a82e2e; color: #fff; margin-top: 10px;" onclick="resetSave()">СБРОСИТЬ ПРОГРЕСС</button>
         <button class="btn diff-btn back-btn" onclick="backToMisc('save-screen')">НАЗАД</button>
     </div>
@@ -487,9 +574,9 @@
     <!-- Казино -->
     <div class="overlay-screen" id="casino-screen" style="display: none;">
         <h1>КАЗИНО</h1>
-        <div id="casino-msg" style="height: 20px; font-size: 10px; color: var(--event); margin-bottom: 14px; text-align: center;">БРОСАЙ КУБИКИ!</div>
+        <div id="casino-msg" style="height: 20px; font-size: 10px; color: var(--event); margin-bottom: 12px; text-align: center;">БРОСАЙ КУБИКИ!</div>
 
-        <div id="casino-slots-container" style="display: flex; flex-direction: column; gap: 10px; margin-bottom: 22px; background: var(--board-bg); padding: 16px; border: 4px solid var(--red); box-shadow: 4px 4px 0px #000;"></div>
+        <div id="casino-slots-container"></div>
 
         <button class="btn bet-split-btn" id="spin-btn" onclick="spinSlots()">
             <span class="bet-main-part" id="bet-main-label">СТАВКА 10 Р</span>
@@ -532,8 +619,22 @@
         <div id="event-banner" class="event-banner"></div>
 
         <div class="stats-panel">
-            <div class="stat-box"><div id="opp-header-label">ОНА: <span class="score" id="ai-total">0</span></div><div id="ai-coins-container">Баланс: <span class="coins" id="ai-coins">0Р</span></div></div>
-            <div class="stat-box"><div>ВЫ: <span class="score" id="player-total">0</span></div><div id="player-coins-container">Баланс: <span class="coins" id="player-coins">0Р</span></div></div>
+            <div class="stat-box">
+                <div class="pvp-fighter-bar" id="opp-pvp-bar">
+                    <div class="pvp-mini-avatar" id="opp-pvp-avatar">О</div>
+                    <div class="pvp-mini-nick" id="opp-pvp-nick">ОНА</div>
+                </div>
+                <div id="opp-header-label">ОНА: <span class="score" id="ai-total">0</span></div>
+                <div id="ai-coins-container">Баланс: <span class="coins" id="ai-coins">0Р</span></div>
+            </div>
+            <div class="stat-box">
+                <div class="pvp-fighter-bar" id="my-pvp-bar">
+                    <div class="pvp-mini-avatar" id="my-pvp-avatar">И</div>
+                    <div class="pvp-mini-nick" id="my-pvp-nick">Игрок</div>
+                </div>
+                <div>ВЫ: <span class="score" id="player-total">0</span></div>
+                <div id="player-coins-container">Баланс: <span class="coins" id="player-coins">0Р</span></div>
+            </div>
         </div>
 
         <div>
@@ -577,23 +678,33 @@
         const ROOM_MAX_AGE_MS = 2 * 60 * 60 * 1000;
         const CLOSED_ROOM_TTL_MS = 15 * 60 * 1000;
 
+        const PROMO_CODES = {
+            'START100': { rubles: 100, tickets: 0, label: '+100 Р' },
+            'BONES10': { rubles: 0, tickets: 10, label: '+10 🎟' },
+            'VIP777': { rubles: 250, tickets: 25, label: '+250 Р и +25 🎟' }
+        };
+
         let globalRubles = Math.max(0, parseInt(localStorage.getItem('total_rubles'), 10) || 0);
         let globalTickets = Math.max(0, parseInt(localStorage.getItem('total_tickets'), 10) || 0);
         let accountLoaded = false;
 
         let soundEnabled = localStorage.getItem('sound_enabled') !== 'false';
         let experimentalEventsEnabled = localStorage.getItem('exp_events_enabled') === 'true';
-        let casinoSeriesMode = localStorage.getItem('casino_series_mode') === 'true';
-        let betMultiplier = 1; // 1..3 для рядов, 1..5 для серий
+        let fastBotMode = localStorage.getItem('exp_fast_bot_mode') === 'true';
+        let tvEffectEnabled = localStorage.getItem('exp_tv_effect') !== 'false';
+        let betMultiplier = 1; // 1..5 отдельных слотов
 
         let avatarBorderColor = localStorage.getItem('hud_avatar_border') || '#a82e2e';
         let hudBgStyle = localStorage.getItem('hud_bg_style') || 'default';
         let isTransitioning = false;
+        let recentTalkPhrases = [];
+        let turnTimeout = null;
 
         let playerProfile = {
             id: 'LOCAL',
             username: 'нет',
             nick: 'Игрок',
+            photoUrl: '',
             isTelegram: false
         };
 
@@ -602,7 +713,8 @@
             roomCode: null,
             role: null,
             pollTimer: null,
-            opponentNick: 'СОПЕРНИК',
+            opponentNick: 'ОНА',
+            opponentPhotoUrl: '',
             gameOverShown: false
         };
 
@@ -614,15 +726,57 @@
         let onDialogueComplete = null;
         let nextDieId = 0;
 
+        function clearTurnTimers() {
+            if (turnTimeout) {
+                clearTimeout(turnTimeout);
+                turnTimeout = null;
+            }
+        }
+
         function setOpponentHeader(nickText) {
             const label = document.getElementById('opp-header-label');
             if (!label) return;
+            const displayNick = pvp.active ? String(nickText || 'ОНА') : 'ОНА';
             label.textContent = '';
             const span = document.createElement('span');
             span.className = 'score';
             span.id = 'ai-total';
             span.textContent = String(calculateSideTotal(state.ai));
-            label.append(String(nickText || 'ОНА') + ': ', span);
+            label.append(displayNick + ': ', span);
+        }
+
+        function fillAvatarEl(el, nick, photoUrl) {
+            if (!el) return;
+            el.textContent = '';
+            if (typeof photoUrl === 'string' && /^https:\/\//i.test(photoUrl)) {
+                const img = document.createElement('img');
+                img.src = photoUrl;
+                img.alt = 'avatar';
+                el.appendChild(img);
+            } else {
+                el.textContent = (nick || 'И').trim().charAt(0).toUpperCase();
+            }
+        }
+
+        function updatePvpFightersUI() {
+            const oppBar = document.getElementById('opp-pvp-bar');
+            const myBar = document.getElementById('my-pvp-bar');
+            if (!oppBar || !myBar) return;
+
+            if (!pvp.active) {
+                oppBar.classList.remove('visible');
+                myBar.classList.remove('visible');
+                return;
+            }
+
+            oppBar.classList.add('visible');
+            myBar.classList.add('visible');
+
+            document.getElementById('opp-pvp-nick').textContent = pvp.opponentNick || 'ОНА';
+            fillAvatarEl(document.getElementById('opp-pvp-avatar'), pvp.opponentNick || 'ОНА', pvp.opponentPhotoUrl);
+
+            document.getElementById('my-pvp-nick').textContent = playerProfile.nick || 'Игрок';
+            fillAvatarEl(document.getElementById('my-pvp-avatar'), playerProfile.nick || 'Игрок', playerProfile.photoUrl);
         }
 
         function calculateSideTotal(board) {
@@ -641,7 +795,9 @@
 
             if (tg.BackButton) {
                 tg.BackButton.onClick(() => {
-                    if (document.getElementById('game-container').style.display === 'flex') {
+                    if (document.getElementById('game-over').style.display === 'flex') {
+                        returnToMenuFromGameOver();
+                    } else if (document.getElementById('game-container').style.display === 'flex') {
                         quitToMenu();
                     } else if (document.getElementById('coop-room-screen').style.display === 'flex') {
                         leaveCoopRoomScreen();
@@ -677,7 +833,7 @@
         function syncBackButton() {
             const isGameOpen = document.getElementById('game-container').style.display === 'flex';
             const subScreens = [
-                'game-container', 'play-screen', 'misc-screen', 'settings-screen',
+                'game-container', 'game-over', 'play-screen', 'misc-screen', 'settings-screen',
                 'experimental-screen', 'profile-screen', 'customization-screen',
                 'coop-screen', 'coop-room-screen', 'shop-screen', 'save-screen',
                 'casino-screen', 'talk-screen', 'library-screen'
@@ -706,6 +862,13 @@
             }
             if (avatarEl) {
                 avatarEl.style.borderColor = avatarBorderColor || '#a82e2e';
+            }
+        }
+
+        function applyTvEffect() {
+            const tvEl = document.getElementById('scanlines-overlay');
+            if (tvEl) {
+                tvEl.classList.toggle('hidden-tv', !tvEffectEnabled);
             }
         }
 
@@ -787,14 +950,20 @@
 
         function updateExperimentalUI() {
             const eventsBtn = document.getElementById('toggle-events-btn');
-            const seriesBtn = document.getElementById('toggle-casino-series-btn');
+            const fastBotBtn = document.getElementById('toggle-fast-bot-btn');
+            const tvBtn = document.getElementById('toggle-tv-btn');
+
             if (eventsBtn) {
                 eventsBtn.textContent = experimentalEventsEnabled ? 'ИВЕНТЫ В ИГРЕ: ВКЛ' : 'ИВЕНТЫ В ИГРЕ: ВЫКЛ';
                 eventsBtn.style.background = experimentalEventsEnabled ? '#2e8f2e' : 'var(--red)';
             }
-            if (seriesBtn) {
-                seriesBtn.textContent = casinoSeriesMode ? 'КАЗИНО: СЕРИИ БРОСКОВ' : 'КАЗИНО: РЯДЫ КУБИКОВ';
-                seriesBtn.style.background = casinoSeriesMode ? '#245796' : 'var(--red)';
+            if (fastBotBtn) {
+                fastBotBtn.textContent = fastBotMode ? 'БЫСТРЫЙ РЕЖИМ БОТА: ВКЛ' : 'БЫСТРЫЙ РЕЖИМ БОТА: ВЫКЛ';
+                fastBotBtn.style.background = fastBotMode ? '#2e8f2e' : 'var(--red)';
+            }
+            if (tvBtn) {
+                tvBtn.textContent = tvEffectEnabled ? 'ЭФФЕКТ ТВ: ВКЛ' : 'ЭФФЕКТ ТВ: ВЫКЛ';
+                tvBtn.style.background = tvEffectEnabled ? '#245796' : '#333';
             }
         }
 
@@ -810,13 +979,17 @@
             haptic('light');
         }
 
-        function toggleCasinoSeriesMode() {
-            casinoSeriesMode = !casinoSeriesMode;
-            localStorage.setItem('casino_series_mode', String(casinoSeriesMode));
-            const maxMult = getMaxBetMultiplier();
-            if (betMultiplier > maxMult) betMultiplier = 1;
-            updateBetButtonUI();
-            renderCasinoRows(betMultiplier);
+        function toggleFastBotMode() {
+            fastBotMode = !fastBotMode;
+            localStorage.setItem('exp_fast_bot_mode', String(fastBotMode));
+            updateExperimentalUI();
+            haptic('light');
+        }
+
+        function toggleTvEffect() {
+            tvEffectEnabled = !tvEffectEnabled;
+            localStorage.setItem('exp_tv_effect', String(tvEffectEnabled));
+            applyTvEffect();
             updateExperimentalUI();
             haptic('light');
         }
@@ -828,8 +1001,13 @@
             syncBackButton();
         }
 
-        function openProfileFromHud() {
+        function openProfileFromHud(hudEl) {
+            if (hudEl && typeof hudEl.blur === 'function') hudEl.blur();
+            if (document.activeElement && typeof document.activeElement.blur === 'function') {
+                document.activeElement.blur();
+            }
             if (document.getElementById('game-container').style.display === 'flex') return;
+
             const screens = [
                 'main-menu', 'play-screen', 'misc-screen', 'settings-screen',
                 'experimental-screen', 'customization-screen', 'coop-screen',
@@ -930,6 +1108,7 @@
             playerProfile.isTelegram = Boolean(u && u.id);
             playerProfile.id = u && u.id ? String(u.id) : getMyPlayerId();
             playerProfile.username = u && u.username ? `@${u.username}` : 'нет';
+            playerProfile.photoUrl = (u && typeof u.photo_url === 'string' && /^https:\/\//i.test(u.photo_url)) ? u.photo_url : '';
             const defaultNick = u
                 ? ([u.first_name, u.last_name].filter(Boolean).join(' ') || u.username || 'Игрок')
                 : 'Игрок';
@@ -949,18 +1128,7 @@
             if (rublesEl) rublesEl.textContent = String(globalRubles);
             if (ticketsEl) ticketsEl.textContent = String(globalTickets);
 
-            if (avatarEl) {
-                avatarEl.textContent = '';
-                const u = tg && tg.initDataUnsafe ? tg.initDataUnsafe.user : null;
-                if (u && typeof u.photo_url === 'string' && /^https:\/\//i.test(u.photo_url)) {
-                    const img = document.createElement('img');
-                    img.src = u.photo_url;
-                    img.alt = 'avatar';
-                    avatarEl.appendChild(img);
-                } else {
-                    avatarEl.textContent = (playerProfile.nick || 'И').trim().charAt(0).toUpperCase();
-                }
-            }
+            fillAvatarEl(avatarEl, playerProfile.nick, playerProfile.photoUrl);
             applyHudCustomization();
         }
 
@@ -981,6 +1149,55 @@
 
         function getAccountStoragePrefix() {
             return `acc_${playerProfile.id}_`;
+        }
+
+        function getUsedPromoCodes() {
+            try {
+                const raw = localStorage.getItem(getAccountStoragePrefix() + 'used_promos');
+                const parsed = raw ? JSON.parse(raw) : [];
+                return Array.isArray(parsed) ? parsed : [];
+            } catch (_) {
+                return [];
+            }
+        }
+
+        function markPromoCodeUsed(code) {
+            const list = getUsedPromoCodes();
+            if (!list.includes(code)) {
+                list.push(code);
+                localStorage.setItem(getAccountStoragePrefix() + 'used_promos', JSON.stringify(list));
+            }
+        }
+
+        async function redeemPromoCode() {
+            const input = document.getElementById('promo-input');
+            if (!input) return;
+            const code = (input.value || '').trim().toUpperCase();
+            if (!code) {
+                showAlert('Введите промокод.');
+                return;
+            }
+            const reward = PROMO_CODES[code];
+            if (!reward) {
+                haptic('error');
+                showAlert('Неверный промокод.');
+                return;
+            }
+            const used = getUsedPromoCodes();
+            if (used.includes(code)) {
+                haptic('warning');
+                showAlert('Этот промокод уже использован.');
+                return;
+            }
+
+            globalRubles += reward.rubles;
+            globalTickets += reward.tickets;
+            markPromoCodeUsed(code);
+            input.value = '';
+            updateGlobalDisplays(true);
+            playSound('buy');
+            haptic('success');
+            showAlert(`Промокод активирован: ${reward.label}!`);
         }
 
         function getLocalWins() {
@@ -1213,7 +1430,7 @@
                 turn: 'host',
                 currentDie: null,
                 updatedAt: Date.now(),
-                host: { id: getMyPlayerId(), nick: playerProfile.nick, board: [[], [], []], coins: 0 },
+                host: { id: getMyPlayerId(), nick: playerProfile.nick, photoUrl: playerProfile.photoUrl, board: [[], [], []], coins: 0 },
                 guest: null
             };
 
@@ -1236,10 +1453,14 @@
         async function leaveCoopRoomScreen() {
             const code = pvp.roomCode;
             const role = pvp.role;
+            clearTurnTimers();
             stopPvpPolling();
             pvp.active = false;
             pvp.roomCode = null;
             pvp.role = null;
+            pvp.opponentNick = 'ОНА';
+            pvp.opponentPhotoUrl = '';
+            updatePvpFightersUI();
 
             if (code) {
                 try {
@@ -1302,12 +1523,12 @@
                 await fbPatch(`rooms/${code}`, {
                     status: nextStatus,
                     updatedAt: Date.now(),
-                    guest: { id: myId, nick: playerProfile.nick, board: [[], [], []], coins: 0 }
+                    guest: { id: myId, nick: playerProfile.nick, photoUrl: playerProfile.photoUrl, board: [[], [], []], coins: 0 }
                 });
                 updatedRoom = await fbGet(`rooms/${code}`) || {
                     ...room,
                     status: nextStatus,
-                    guest: { id: myId, nick: playerProfile.nick, board: [[], [], []], coins: 0 }
+                    guest: { id: myId, nick: playerProfile.nick, photoUrl: playerProfile.photoUrl, board: [[], [], []], coins: 0 }
                 };
             } else {
                 showAlert('В этой комнате уже играют двое.');
@@ -1353,10 +1574,14 @@
             if (!room) return;
 
             if (room.status === 'closed') {
+                clearTurnTimers();
                 stopPvpPolling();
                 pvp.active = false;
                 pvp.roomCode = null;
                 pvp.role = null;
+                pvp.opponentNick = 'ОНА';
+                pvp.opponentPhotoUrl = '';
+                updatePvpFightersUI();
                 document.getElementById('coop-room-screen').style.display = 'none';
                 document.getElementById('game-container').style.display = 'none';
                 document.getElementById('coop-screen').style.display = 'flex';
@@ -1387,8 +1612,10 @@
             const opp = pvp.role === 'host' ? room.guest : room.host;
             if (!me || !opp) return;
 
-            pvp.opponentNick = String(opp.nick || 'СОПЕРНИК').slice(0, 16);
+            pvp.opponentNick = String(opp.nick || 'ОНА').slice(0, 16);
+            pvp.opponentPhotoUrl = (typeof opp.photoUrl === 'string' && /^https:\/\//i.test(opp.photoUrl)) ? opp.photoUrl : '';
             setOpponentHeader(pvp.opponentNick);
+            updatePvpFightersUI();
 
             state.player = [me.board?.[0] || [], me.board?.[1] || [], me.board?.[2] || []];
             state.ai = [opp.board?.[0] || [], opp.board?.[1] || [], opp.board?.[2] || []];
@@ -1427,6 +1654,7 @@
 
             if (room.status === 'finished' && !pvp.gameOverShown) {
                 pvp.gameOverShown = true;
+                clearTurnTimers();
                 stopPvpPolling();
                 checkEndGame();
             }
@@ -1452,8 +1680,10 @@
         document.addEventListener('DOMContentLoaded', async () => {
             initTelegramApp();
             initPlayerProfile();
+            applyTvEffect();
             updateSettingsUI();
             updateExperimentalUI();
+            updatePvpFightersUI();
             await loadAccountData();
 
             const param = (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param)
@@ -1499,58 +1729,13 @@
             syncBackButton();
         }
 
-        function downloadSave() {
-            const saveData = {
-                tg_id: playerProfile.id,
-                total_rubles: globalRubles,
-                total_tickets: globalTickets,
-                intro_read: String(getLocalIntroRead()),
-                games_won: getLocalWins(),
-                player_nick: playerProfile.nick
-            };
-            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(saveData));
-            const dlAnchorElem = document.createElement('a');
-            dlAnchorElem.setAttribute("href", dataStr);
-            dlAnchorElem.setAttribute("download", `bones_save_${playerProfile.id}.json`);
-            dlAnchorElem.click();
-        }
-
-        function uploadSave(event) {
-            const file = event.target.files[0];
-            if (!file) return;
-            const reader = new FileReader();
-            reader.onload = async function(e) {
-                try {
-                    const saveData = JSON.parse(e.target.result);
-                    if (!saveData || typeof saveData !== 'object') throw new Error('Invalid');
-                    if (saveData.total_rubles !== undefined) globalRubles = Math.max(0, Math.min(10000000, parseInt(saveData.total_rubles, 10) || 0));
-                    if (saveData.total_tickets !== undefined) globalTickets = Math.max(0, Math.min(10000000, parseInt(saveData.total_tickets, 10) || 0));
-                    if (saveData.intro_read !== undefined) setLocalIntroRead(saveData.intro_read === 'true' || saveData.intro_read === true);
-                    if (saveData.games_won !== undefined) setLocalWins(Math.max(0, Math.min(1000000, parseInt(saveData.games_won, 10) || 0)));
-                    if (typeof saveData.player_nick === 'string' && saveData.player_nick.trim()) {
-                        playerProfile.nick = saveData.player_nick.trim().slice(0, 16);
-                        localStorage.setItem(`player_nick_${playerProfile.id}`, playerProfile.nick);
-                        localStorage.setItem('player_nick', playerProfile.nick);
-                    }
-                    updateGlobalDisplays(false);
-                    updateProfileUI();
-                    await saveAccountData();
-                    showAlert("Сохранение успешно загружено и привязано к вашему аккаунту!");
-                    location.reload();
-                } catch (_) {
-                    showAlert("Ошибка загрузки файла сохранения.");
-                }
-            };
-            reader.readAsText(file);
-            event.target.value = '';
-        }
-
         function resetSave() {
             showConfirm("Вы уверены, что хотите полностью удалить прогресс аккаунта? Это действие нельзя отменить.", async () => {
                 globalRubles = 0;
                 globalTickets = 0;
                 setLocalWins(0);
                 setLocalIntroRead(false);
+                localStorage.removeItem(getAccountStoragePrefix() + 'used_promos');
                 localStorage.removeItem(`player_nick_${playerProfile.id}`);
                 localStorage.removeItem('player_nick');
                 syncLocalAccountCache();
@@ -1609,21 +1794,39 @@
             document.getElementById('main-menu').style.display = 'none';
             document.getElementById('misc-screen').style.display = 'none';
             document.getElementById('talk-screen').style.display = 'flex';
-            const randomPhrases = [
+
+            const allPhrases = [
                 "Я пока наблюдаю за тобой...<br>Нам не о чем говорить.",
                 "Сломанные символы ведут сюда...<br>Но ты ещё не готов.",
                 "Казино забирает твои рубли...<br>А что забираю я?",
-                "Твоя жадность к билетам...<br>Забавна."
+                "Твоя жадность к билетам...<br>Забавна.",
+                "Каждый бросок оставляет след.<br>Ты правда думаешь, что выбираешь сам?",
+                "Одинаковые кости любят компанию.<br>Особенно когда ломают чужие.",
+                "Не спеши тратить всё в автомате.<br>Мне ещё понадобится твоё внимание."
             ];
-            document.getElementById('her-text').innerHTML = randomPhrases[Math.floor(Math.random() * randomPhrases.length)];
+
+            const candidates = allPhrases.filter(p => !recentTalkPhrases.includes(p));
+            const pool = candidates.length > 0 ? candidates : allPhrases;
+            const chosen = pool[Math.floor(Math.random() * pool.length)];
+
+            recentTalkPhrases.push(chosen);
+            if (recentTalkPhrases.length > Math.min(3, allPhrases.length - 1)) {
+                recentTalkPhrases.shift();
+            }
+
+            document.getElementById('her-text').innerHTML = chosen;
             syncBackButton();
         }
 
         function returnToMenuFromGameOver() {
+            clearTurnTimers();
             stopPvpPolling();
             pvp.active = false;
             pvp.roomCode = null;
             pvp.role = null;
+            pvp.opponentNick = 'ОНА';
+            pvp.opponentPhotoUrl = '';
+            updatePvpFightersUI();
             setOpponentHeader('ОНА');
             document.getElementById('game-over').style.display = 'none';
             const battleEl = document.getElementById('game-container');
@@ -1638,9 +1841,7 @@
 
         // --- Casino ---
         let isSpinningCasino = false;
-        function getMaxBetMultiplier() {
-            return casinoSeriesMode ? 5 : 3;
-        }
+        const MAX_CASINO_SLOTS = 5;
 
         function updateBetButtonUI() {
             const mainLabel = document.getElementById('bet-main-label');
@@ -1652,52 +1853,50 @@
         function cycleBetMultiplier(e) {
             if (e) e.stopPropagation();
             if (isSpinningCasino) return;
-            const maxMult = getMaxBetMultiplier();
-            betMultiplier = betMultiplier >= maxMult ? 1 : betMultiplier + 1;
+            betMultiplier = betMultiplier >= MAX_CASINO_SLOTS ? 1 : betMultiplier + 1;
             updateBetButtonUI();
-            renderCasinoRows(betMultiplier);
+            renderCasinoSlots(betMultiplier);
             haptic('light');
         }
 
-        function renderCasinoRows(count) {
+        function renderCasinoSlots(slotCount) {
             const container = document.getElementById('casino-slots-container');
             if (!container) return;
-            const rowsToRender = casinoSeriesMode ? 1 : Math.max(1, Math.min(3, count));
+            const count = Math.max(1, Math.min(MAX_CASINO_SLOTS, slotCount));
             container.innerHTML = '';
 
-            for (let r = 0; r < rowsToRender; r++) {
-                const row = document.createElement('div');
-                row.style.cssText = 'display:flex; gap:12px; justify-content:center;';
+            for (let s = 0; s < count; s++) {
+                const machine = document.createElement('div');
+                machine.className = 'casino-slot-machine';
                 for (let d = 1; d <= 3; d++) {
                     const die = document.createElement('div');
                     die.className = 'die val-1';
-                    die.id = `slot-${r}-${d}`;
+                    die.id = `slot-${s}-${d}`;
                     die.innerHTML = '<div class="dot tl"></div><div class="dot tc"></div><div class="dot tr"></div><div class="dot ml"></div><div class="dot mc"></div><div class="dot mr"></div><div class="dot bl"></div><div class="dot bc"></div><div class="dot br"></div>';
-                    row.appendChild(die);
+                    machine.appendChild(die);
                 }
-                container.appendChild(row);
+                container.appendChild(machine);
             }
         }
 
         function openCasino() {
             initAudio();
-            const maxMult = getMaxBetMultiplier();
-            if (betMultiplier > maxMult) betMultiplier = 1;
+            if (betMultiplier > MAX_CASINO_SLOTS) betMultiplier = 1;
             document.getElementById('main-menu').style.display = 'none';
             document.getElementById('casino-screen').style.display = 'flex';
             const msg = document.getElementById('casino-msg');
             msg.textContent = 'БРОСАЙ КУБИКИ!';
             msg.style.color = 'var(--event)';
             updateBetButtonUI();
-            renderCasinoRows(betMultiplier);
+            renderCasinoSlots(betMultiplier);
             updateGlobalDisplays(false);
             syncBackButton();
         }
 
-        function evaluateSingleMachine(rowIndex, onDone) {
-            const s1 = document.getElementById(`slot-${rowIndex}-1`);
-            const s2 = document.getElementById(`slot-${rowIndex}-2`);
-            const s3 = document.getElementById(`slot-${rowIndex}-3`);
+        function evaluateSingleMachine(slotIndex, onDone) {
+            const s1 = document.getElementById(`slot-${slotIndex}-1`);
+            const s2 = document.getElementById(`slot-${slotIndex}-2`);
+            const s3 = document.getElementById(`slot-${slotIndex}-3`);
 
             const spinInterval = setInterval(() => {
                 [s1, s2, s3].forEach(el => {
@@ -1750,52 +1949,47 @@
             globalRubles -= totalCost;
             updateGlobalDisplays(true);
             haptic('medium');
-            msg.textContent = casinoSeriesMode ? `СЕРИЯ (${betMultiplier}X)...` : `КРУТИМ (${betMultiplier}X)...`;
+            msg.textContent = `КРУТИМ (${betMultiplier}X)...`;
             msg.style.color = '#888';
 
-            renderCasinoRows(betMultiplier);
+            renderCasinoSlots(betMultiplier);
 
             let totalWin = 0;
-            let step = 0;
+            let completed = 0;
 
-            const runNext = () => {
-                if (step >= betMultiplier) {
-                    globalTickets += totalWin;
-                    if (totalWin >= 50) {
-                        msg.textContent = `УДАЧА! +${totalWin} БИЛЕТОВ!`;
-                        msg.style.color = '#ffd700';
-                        playSound('win');
-                        haptic('success');
-                    } else if (totalWin > 0) {
-                        msg.textContent = `ВЫИГРЫШ: +${totalWin} БИЛЕТОВ!`;
-                        msg.style.color = 'var(--event)';
-                        playSound('buy');
-                        haptic('light');
-                    } else {
-                        msg.textContent = "ПУСТО... ПОПРОБУЙ ЕЩЁ!";
-                        msg.style.color = 'var(--red)';
-                    }
-                    updateGlobalDisplays(true);
-                    isSpinningCasino = false;
-                    return;
-                }
-
-                const targetRow = casinoSeriesMode ? 0 : step;
-                if (casinoSeriesMode) msg.textContent = `БРОСОК ${step + 1} ИЗ ${betMultiplier}...`;
-                step++;
-
-                evaluateSingleMachine(targetRow, (win) => {
+            for (let s = 0; s < betMultiplier; s++) {
+                evaluateSingleMachine(s, (win) => {
                     totalWin += win;
-                    setTimeout(runNext, casinoSeriesMode ? 350 : 120);
+                    completed++;
+                    if (completed >= betMultiplier) {
+                        globalTickets += totalWin;
+                        if (totalWin >= 50) {
+                            msg.textContent = `УДАЧА! +${totalWin} БИЛЕТОВ!`;
+                            msg.style.color = '#ffd700';
+                            playSound('win');
+                            haptic('success');
+                        } else if (totalWin > 0) {
+                            msg.textContent = `ВЫИГРЫШ: +${totalWin} БИЛЕТОВ!`;
+                            msg.style.color = 'var(--event)';
+                            playSound('buy');
+                            haptic('light');
+                        } else {
+                            msg.textContent = "ПУСТО... ПОПРОБУЙ ЕЩЁ!";
+                            msg.style.color = 'var(--red)';
+                        }
+                        updateGlobalDisplays(true);
+                        isSpinningCasino = false;
+                    }
                 });
-            };
-
-            runNext();
+            }
         }
 
         function startCampaign() {
             if (isTransitioning) return;
             pvp.active = false;
+            pvp.opponentNick = 'ОНА';
+            pvp.opponentPhotoUrl = '';
+            updatePvpFightersUI();
             stopPvpPolling();
             setOpponentHeader('ОНА');
             document.getElementById('main-menu').style.display = 'none';
@@ -1852,7 +2046,8 @@
                 diceBag = [1, 2, 3, 4, 5, 6, 1, 2, 3, 4, 5, 6];
                 for (let i = diceBag.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [diceBag[i], diceBag[j]] = [diceBag[j], diceBag[i]]; }
             }
-            return { v: diceBag.pop(), t: Math.random() < 0.05 ? 'poison' : 'normal', id: 'die_' + (nextDieId++) };
+            const tag = pvp.active ? (pvp.role || 'p') : 's';
+            return { v: diceBag.pop(), t: Math.random() < 0.05 ? 'poison' : 'normal', id: `die_${tag}_${getMyPlayerId()}_${nextDieId++}` };
         }
 
         const state = {
@@ -1861,21 +2056,27 @@
         };
 
         function resetGame() {
+            clearTurnTimers();
+            diceBag = [];
             state.player = [[], [], []]; state.ai = [[], [], []]; state.turn = 'player'; state.currentDie = null; state.isRolling = false; state.turnCount = 0; state.playerCoins = 0; state.aiCoins = 0; state.activeEvent = null; state.eventTurnsLeft = 0;
             Array.from(document.querySelectorAll('.column')).forEach(c => c.innerHTML = '');
-            setTint('normal'); updateEventUI(); updateUI();
+            setTint('normal'); updateEventUI(); updateUI(); updatePvpFightersUI();
             currentDieEl.className = 'die hidden'; statusText.innerHTML = 'Ваш ход!<br>Бросайте.'; rollBtn.disabled = false;
         }
 
         function quitToMenu() {
             showConfirm("Вы уверены, что хотите сдаться? Текущая партия будет прервана.", async () => {
                 isTutorialGame = false;
+                clearTurnTimers();
                 const code = pvp.roomCode;
                 const role = pvp.role;
                 stopPvpPolling();
                 pvp.active = false;
                 pvp.roomCode = null;
                 pvp.role = null;
+                pvp.opponentNick = 'ОНА';
+                pvp.opponentPhotoUrl = '';
+                updatePvpFightersUI();
 
                 if (code && role) {
                     try {
@@ -1955,7 +2156,7 @@
         function initGame(diff) {
             resetGame();
             state.difficulty = diff;
-            if (diff === 'expert') { state.aiCoins = 50; }
+            state.aiCoins = 0;
             updateUI();
         }
 
@@ -2017,12 +2218,17 @@
             currentDieEl.classList.remove('hidden');
             statusText.innerHTML = 'Бросаем...<br>&nbsp;'; currentDieEl.classList.add('rolling');
 
-            let rollInterval = setInterval(() => { currentDieEl.className = `die val-${Math.floor(Math.random() * 6) + 1} rolling`; playSound('roll'); }, 100);
+            const isFastBot = roller === 'ai' && fastBotMode;
+            const tickMs = isFastBot ? 40 : 100;
+            const totalMs = isFastBot ? 120 : 1000;
 
-            setTimeout(() => {
+            let rollInterval = setInterval(() => { currentDieEl.className = `die val-${Math.floor(Math.random() * 6) + 1} rolling`; playSound('roll'); }, tickMs);
+
+            turnTimeout = setTimeout(() => {
                 clearInterval(rollInterval); state.currentDie = getNextDie();
                 currentDieEl.className = `die val-${state.currentDie.v} ${state.currentDie.t === 'poison' ? 'poison' : ''}`; state.isRolling = false;
-                statusText.innerHTML = roller === 'player' ? 'Выберите<br>колонку ↓' : `${pvp.opponentNick}<br>думает...`;
+                const oppName = pvp.active ? pvp.opponentNick : 'ОНА';
+                statusText.innerHTML = roller === 'player' ? 'Выберите<br>колонку ↓' : `${oppName}<br>думает...`;
 
                 if (roller === 'player') {
                     state.turnCount++;
@@ -2033,8 +2239,10 @@
                     }
                     updateUI();
                     if (pvp.active) pushPvpMove(pvp.role);
-                } else { setTimeout(aiLogicStep, 800); }
-            }, 1000);
+                } else {
+                    turnTimeout = setTimeout(aiLogicStep, fastBotMode ? 50 : 800);
+                }
+            }, totalMs);
         }
 
         function placeDie(colIndex) {
@@ -2069,7 +2277,9 @@
                 triggerScreenShake();
                 diceToDestroy.forEach(el => el.classList.add('shatter'));
 
-                setTimeout(() => {
+                const shatterDelay = (who === 'ai' && fastBotMode) ? 180 : 600;
+
+                turnTimeout = setTimeout(() => {
                     oppBoard[colIndex] = oppBoard[colIndex].filter(d => d.v !== placedDie.v);
                     diceToDestroy.forEach(el => el.remove());
 
@@ -2085,7 +2295,7 @@
                     if (scoreLost > 0) showFloatingText(oppColId, `+${scoreLost} Р`, '#ffd700');
                     if (who === 'player') state.playerCoins += scoreLost; else state.aiCoins += scoreLost;
                     finishMove(who);
-                }, 600);
+                }, shatterDelay);
             } else { finishMove(who); }
         }
 
@@ -2097,6 +2307,7 @@
                 pushPvpMove(nextRole, isEnd);
                 if (isEnd) {
                     pvp.gameOverShown = true;
+                    clearTurnTimers();
                     stopPvpPolling();
                     checkEndGame();
                 } else {
@@ -2116,13 +2327,18 @@
             const isEnd = checkEndGame();
             if (!isEnd) {
                 state.turn = who === 'player' ? 'ai' : 'player';
-                if (state.turn === 'ai') { statusText.innerHTML = 'Ход<br>противника'; setTimeout(() => startRoll('ai'), 800); }
-                else { statusText.innerHTML = 'Ваш ход!<br>Бросайте.'; rollBtn.disabled = false; }
+                if (state.turn === 'ai') {
+                    statusText.innerHTML = 'Ход<br>ОНА';
+                    turnTimeout = setTimeout(() => startRoll('ai'), fastBotMode ? 80 : 800);
+                } else {
+                    statusText.innerHTML = 'Ваш ход!<br>Бросайте.';
+                    rollBtn.disabled = false;
+                }
             }
         }
 
         function aiLogicStep() {
-            setTimeout(aiMakeMove, 500);
+            turnTimeout = setTimeout(aiMakeMove, fastBotMode ? 30 : 500);
         }
 
         function aiMakeMove() {
@@ -2151,6 +2367,7 @@
         function checkEndGame() {
             const playerFull = state.player.every(col => col.length === 3); const aiFull = state.ai.every(col => col.length === 3);
             if (playerFull || aiFull) {
+                clearTurnTimers();
                 const scores = updateUI();
                 globalRubles += scores.playerTotal;
                 document.getElementById('earned-rubles').textContent = String(scores.playerTotal);
